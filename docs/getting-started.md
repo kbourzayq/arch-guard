@@ -148,3 +148,61 @@ archguard scan CleanArchitecture.slnx --policy architecture.guardian.yaml --conf
 Expect one AG002 finding, source evidence, remediation, `Gate failed` and exit
 code `1`. The input still compiles; the architecture policy rejects its dependency.
 For module permissions and cycles, see the [examples and use cases](use-cases.md).
+
+### See the same rule during a build
+
+Use a fresh copy of the same download to try the published Roslyn analyzer.
+Keep the existing `architecture.guardian.yaml`. The sample's `NuGet.Config`
+clears all package sources because the CLI-only example is package-free.
+To restore the analyzer, add this line **after** `<clear />` inside
+`<packageSources>` (or use an approved feed that mirrors the package):
+
+```xml
+<add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+```
+
+Add this item group inside the existing `<Project>` in
+`Directory.Build.props`. Keep the sample's properties and build configurations.
+
+```xml
+<ItemGroup>
+  <PackageReference Include="ArchitectureGuardian.Analyzers" Version="0.5.0" PrivateAssets="all" />
+  <AdditionalFiles Include="$(MSBuildThisFileDirectory)architecture.guardian.yaml" />
+</ItemGroup>
+```
+
+Run these commands from the extracted `CleanArchitecture` directory:
+
+```sh
+dotnet restore CleanArchitecture.slnx -p:Configuration=Compliant
+dotnet build CleanArchitecture.slnx -c Compliant --no-restore
+
+dotnet restore CleanArchitecture.slnx -p:Configuration=AG002
+dotnet build CleanArchitecture.slnx -c AG002 --no-restore
+```
+
+The first build succeeds. The second fails with `error AG002` in
+`Shop.Application/Checkout.cs`: `BypassPort` uses Infrastructure directly.
+The compliant configuration uses the Domain interface `IOrderStore` instead.
+In your code, depend on the allowed interface and wire up its implementation
+at the composition root.
+
+If your repo uses [central package management](compiler-analyzer.md#2-reference-the-analyzer-and-policy),
+pin the same version in `Directory.Packages.props` and omit `Version` from the
+package reference. If migrating from XML, [replace the XML AdditionalFile](compiler-analyzer.md#yaml-ownership-and-migration)
+rather than including both policies.
+
+### Review before turning on enforcement
+
+Use the sample to check the workflow, then review your real repository's
+[ownership with inspect](#3-restore-inspect-and-scan). Check that dependencies
+point in the intended direction, decide which violations to fix, and review
+any existing debt before choosing a [baseline](baselines.md) or
+[an exact Git comparison base](changes.md). Keep a full solution gate in
+[CI](ci.md): the compiler analyzer does not evaluate AG003 solution cycles,
+and an analyzer build isn't a substitute for a complete scan. Scan exit code
+`2` means compliance could not be established.
+
+For assisted policy review, follow the separate
+[onboarding agent skill](onboarding.md). Approve any policy or debt decision
+before enabling enforcement.
