@@ -9,6 +9,7 @@ findings, and share a policy across your editor, CI pipeline and coding agents.
 | I want to… | Start here |
 | --- | --- |
 | Run my first architecture check | [Install the CLI](install.md#install-the-cli), then follow the [quick start](getting-started.md) |
+| Try CLI and build-time checks without a source checkout | [Run the included example](getting-started.md#run-the-included-example) |
 | Explore ownership before writing policy | [Discovery and review-only proposals](discovery.md) |
 | Diagnose installation, policy or analyzer wiring | [Doctor](cli.md#diagnose-installation-and-policy-health) |
 | Understand the model before writing YAML | [Architecture as code](concepts/architecture-as-code.md), then [modules, layers and contracts](concepts/modules-and-layers.md) |
