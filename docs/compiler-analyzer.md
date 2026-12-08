@@ -240,7 +240,9 @@ do not establish a dependency. An empty analyzer result establishes neither comp
 repository coverage nor compliance with AG003.
 
 Each compilation loads its own policy once and concurrent callbacks only read it.
-There is no static mutable policy cache. Cancellation is forwarded to AdditionalText
+The parsed YAML document is shared across compilations per policy path and reused
+only while the policy text and every resolved pack are unchanged; ownership,
+bindings and diagnostics are still built per compilation. Cancellation is forwarded to AdditionalText
 and semantic queries and observed during policy validation and semantic evaluation.
 Cancellation is propagated, rather than converted into a clean result or AG000.
 

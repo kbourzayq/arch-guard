@@ -450,7 +450,8 @@ Tool-specific records and serialization stay inside MCP. The SDK generates input
 and output schemas; results carry matching structured/text JSON with an explicit
 schema version. Filters apply after complete inventory validation, retain all coverage
 issues and preserve outgoing constraints. Payloads exceeding the documented bound
-fail explicitly rather than returning silently truncated context. Explicit tool input
+fail explicitly rather than returning silently truncated context; analysis
+diagnostics are instead paged through an explicit `nextOffset`. Explicit tool input
 paths are checked under the configured root and reject descendant links; trusted
 MSBuild remains outside any filesystem sandbox guarantee. The [MCP guide](../../mcp.md)
 defines size limits, schemas, trust, cancellation and filtering semantics.
