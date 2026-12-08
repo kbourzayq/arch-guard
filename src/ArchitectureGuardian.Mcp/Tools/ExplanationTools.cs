@@ -6,6 +6,7 @@ using ArchitectureGuardian.Analysis.Orchestration;
 using ArchitectureGuardian.Analysis.Workspaces;
 using ArchitectureGuardian.Core.Rules;
 using ArchitectureGuardian.Mcp.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -15,7 +16,7 @@ namespace ArchitectureGuardian.Mcp.Tools;
 
 /// <summary>Explains canonical rules or freshly resolved diagnostic instances without inferred evidence or an LLM.</summary>
 [McpServerToolType]
-internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options)
+internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options, ILogger<ExplanationTools>? logger = null)
 {
     /// <summary>Returns policy-only guidance or reruns the shared analysis to verify an exact finding reference.</summary>
     [McpServerTool(Name = "explain_violation", ReadOnly = true, Destructive = false, OpenWorld = false,
@@ -110,7 +111,7 @@ internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceO
                 Relative(path), Relative(input), configuration, targetFramework, null,
                 "The diagnostic reference cannot be verified because analysis did not complete. Resolve the coverage issues and rerun analyze_solution.",
                 null, [], [], [], "Resolve the analysis issues before requesting an instance explanation.",
-                result.Issues), cancellationToken);
+                IssueItem.From(result.Issues, logger)), cancellationToken);
         }
 
         var context = diagnostic.Violation.Context ??
@@ -133,7 +134,7 @@ internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceO
                 diagnostic.DocumentationUrl.AbsoluteUri,
                 diagnostic.Violation.Classification is { } kind ? char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..] : null,
                 diagnostic.Evidence.Count), context.DependencyPath, context.PolicyConstraints,
-            context.PublicContracts, remediation, result.Issues), cancellationToken);
+            context.PublicContracts, remediation, IssueItem.From(result.Issues, logger)), cancellationToken);
     }
 
     private string Relative(string path) => Path.GetRelativePath(options.Value.Root, path).Replace('\\', '/');

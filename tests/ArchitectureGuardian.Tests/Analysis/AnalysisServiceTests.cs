@@ -105,6 +105,20 @@ public sealed class AnalysisServiceTests
         Assert.Equal(0, later.Calls);
     }
 
+    /// <summary>An unexpected rule exception keeps its type, message and stack trace as operator detail.</summary>
+    [Fact]
+    public async Task Rule_exception_keeps_its_stack_trace_as_detail()
+    {
+        var problem = new TestRule(RuleCatalog.LayerDependencies, (_, _) => throw new InvalidOperationException("The snapshot is invalid."));
+        var result = await new AnalysisService<string>([problem]).AnalyzeAsync(new(Context), TestContext.Current.CancellationToken);
+
+        var issue = Assert.Single(result.Issues);
+        Assert.Equal("InvalidOperationException: The snapshot is invalid.", issue.Message);
+        Assert.NotNull(issue.Detail);
+        Assert.Contains("System.InvalidOperationException: The snapshot is invalid.", issue.Detail, StringComparison.Ordinal);
+        Assert.Contains(" at ", issue.Detail, StringComparison.Ordinal);
+    }
+
     /// <summary>Checks that cancellation before evaluation returns a cancelled result without invoking any rule.</summary>
     [Fact]
     public async Task Already_cancelled_request_does_not_invoke_rules()

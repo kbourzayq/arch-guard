@@ -34,4 +34,4 @@ internal sealed record ExplanationResponse(
     IReadOnlyList<PolicyConstraint> PolicyConstraints,
     IReadOnlyList<string> PublicContracts,
     string Remediation,
-    IReadOnlyList<AnalysisIssue> Issues);
+    IReadOnlyList<IssueItem> Issues);

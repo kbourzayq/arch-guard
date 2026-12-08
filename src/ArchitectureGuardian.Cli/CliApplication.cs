@@ -81,6 +81,8 @@ internal static class CliApplication
         catch (Exception exception)
         {
             error.WriteLine($"Command failed: {exception.GetType().Name}: {exception.Message}");
+            // Keep the stack trace and inner exceptions so an unexpected failure can be diagnosed from stderr.
+            error.WriteLine(exception);
             return 2;
         }
     }

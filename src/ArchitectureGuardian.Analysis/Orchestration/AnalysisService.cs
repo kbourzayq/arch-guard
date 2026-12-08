@@ -106,7 +106,8 @@ public sealed class AnalysisService<TContext> : IAnalysisService<TContext> where
             catch (Exception exception)
             {
                 // Unexpected cancellation also reaches here; retain rule context for the host's error report.
-                issues.Add(new AnalysisIssue("rule-failed", $"{exception.GetType().Name}: {exception.Message}", rule.Descriptor.Id));
+                issues.Add(new AnalysisIssue("rule-failed", $"{exception.GetType().Name}: {exception.Message}", rule.Descriptor.Id,
+                    detail: exception.ToString()));
                 return new AnalysisResult(AnalysisStatus.Failed, diagnostics, issues);
             }
         }

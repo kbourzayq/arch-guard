@@ -80,7 +80,8 @@ public sealed class SolutionAnalysisService
                 : Path.GetRelativePath(policyDirectory, issue.Project).Replace(Path.DirectorySeparatorChar, '/');
             var match = policy.AcceptedIssueCodes.FirstOrDefault(item => item.Accepts(issue.Code, issue.DiagnosticId, project));
             if (match is null) { remaining.Add(issue); continue; }
-            accepted.Add(new(new AnalysisIssue(issue.Code, issue.Message, issue.RuleId, issue.Location, project, issue.DiagnosticId), match.Reason));
+            accepted.Add(new(new AnalysisIssue(issue.Code, issue.Message, issue.RuleId, issue.Location, project,
+                issue.DiagnosticId, issue.Detail), match.Reason));
         }
 
         if (accepted.Count == 0) { return (context, []); }
