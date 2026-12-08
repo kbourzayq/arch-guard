@@ -40,7 +40,9 @@ public static class ReportSerializer
             .SelectMany(group => group.Select(item => Diagnostic(item, root,
                     existing is null ? null : existing.Contains(item) ? "existing" : "new"))
                 .OrderBy(item => item.ToJsonString(), StringComparer.Ordinal)).ToArray();
-        var resolved = comparison?.Resolved.Select(Entry).ToArray() ?? [];
+        // Resolved entries keep the fingerprint stored in their baseline file, which a version-1 file computed with ag-baseline-v1.
+        var resolved = comparison?.Resolved.Select(entry => Entry(entry, comparison.FingerprintOf(entry))).ToArray() ?? [];
+        var resolvedKey = comparison?.BaselineVersion == BaselineSnapshot.LegacySchemaVersion ? LegacyFingerprintKey : FingerprintKey;
         var issues = analysis.Issues.Select(item => new JsonObject
         {
             ["code"] = item.Code,
@@ -85,7 +87,7 @@ public static class ReportSerializer
                 document["issues"] = new JsonArray(issues);
                 break;
             case ReportFormat.Sarif:
-                document = Sarif(analysis, rules, diagnostics, resolved, issues, metadata);
+                document = Sarif(analysis, rules, diagnostics, resolved, resolvedKey, issues, metadata);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(format));
@@ -97,7 +99,7 @@ public static class ReportSerializer
     private static JsonObject Diagnostic(Diagnostic diagnostic, string root, string? state)
     {
         var entry = BaselineEntry.FromDiagnostic(diagnostic);
-        var result = Entry(entry);
+        var result = Entry(entry, entry.Fingerprint);
         result["id"] = diagnostic.Id;
         result["severity"] = diagnostic.Severity.ToString().ToLowerInvariant();
         result["message"] = diagnostic.Message;
@@ -121,9 +123,9 @@ public static class ReportSerializer
         return result;
     }
 
-    private static JsonObject Entry(BaselineEntry entry) => new()
+    private static JsonObject Entry(BaselineEntry entry, string fingerprint) => new()
     {
-        ["fingerprint"] = entry.Fingerprint,
+        ["fingerprint"] = fingerprint,
         ["ruleId"] = entry.RuleId,
         ["target"] = new JsonObject { ["module"] = entry.Target.Module, ["symbol"] = entry.Target.Symbol },
         ["dependencyPath"] = new JsonArray(entry.DependencyPath.Select(item => (JsonNode)new JsonObject
@@ -166,8 +168,12 @@ public static class ReportSerializer
         };
     }
 
+    // The key names the fingerprint algorithm, so code-scanning tools never compare values from different versions.
+    private const string FingerprintKey = "architectureGuardian/v2";
+    private const string LegacyFingerprintKey = "architectureGuardian/v1";
+
     private static JsonObject Sarif(AnalysisResult analysis, RuleDescriptor[] rules, JsonObject[] diagnostics,
-        JsonObject[] resolved, JsonObject[] issues, JsonObject metadata)
+        JsonObject[] resolved, string resolvedKey, JsonObject[] issues, JsonObject metadata)
     {
         var results = new JsonArray();
         foreach (var diagnostic in diagnostics)
@@ -177,7 +183,7 @@ public static class ReportSerializer
                 ["ruleId"] = diagnostic["ruleId"]!.GetValue<string>(),
                 ["level"] = diagnostic["severity"]!.GetValue<string>() == "info" ? "note" : diagnostic["severity"]!.GetValue<string>(),
                 ["message"] = new JsonObject { ["text"] = diagnostic["message"]!.GetValue<string>() },
-                ["partialFingerprints"] = new JsonObject { ["architectureGuardian/v1"] = diagnostic["fingerprint"]!.GetValue<string>() },
+                ["partialFingerprints"] = new JsonObject { [FingerprintKey] = diagnostic["fingerprint"]!.GetValue<string>() },
                 ["properties"] = diagnostic,
             };
             if (diagnostic["baselineState"] is { } state)
@@ -208,7 +214,7 @@ public static class ReportSerializer
                 ["kind"] = "notApplicable",
                 ["baselineState"] = "absent",
                 ["message"] = new JsonObject { ["text"] = "Accepted finding is absent from completed analysis." },
-                ["partialFingerprints"] = new JsonObject { ["architectureGuardian/v1"] = entry["fingerprint"]!.GetValue<string>() },
+                ["partialFingerprints"] = new JsonObject { [resolvedKey] = entry["fingerprint"]!.GetValue<string>() },
                 ["properties"] = entry,
             });
         }

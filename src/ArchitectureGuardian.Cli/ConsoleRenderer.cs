@@ -96,7 +96,7 @@ internal sealed class ConsoleRenderer(TextWriter output, TextWriter error)
             $"Baseline: {comparison.Existing.Count} existing, {comparison.New.Count} new, {comparison.Resolved.Count} resolved."));
         foreach (var diagnostic in comparison.Existing) { output.WriteLine($"  Existing: {diagnostic.Id}"); }
         foreach (var diagnostic in comparison.New) { output.WriteLine($"  New: {diagnostic.Id}"); }
-        foreach (var entry in comparison.Resolved) { output.WriteLine($"  Resolved: {entry.RuleId} {entry.Fingerprint}"); }
+        foreach (var entry in comparison.Resolved) { output.WriteLine($"  Resolved: {entry.RuleId} {comparison.FingerprintOf(entry)}"); }
     }
 
     internal void Diagnostics(IEnumerable<Diagnostic> diagnostics)
