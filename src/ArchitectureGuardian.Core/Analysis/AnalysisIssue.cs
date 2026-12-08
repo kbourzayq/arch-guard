@@ -17,10 +17,11 @@ public sealed record AnalysisIssue
     /// <param name="location">The relevant source range, when one can be established.</param>
     /// <param name="project">The affected project path, when the problem belongs to one project.</param>
     /// <param name="diagnosticId">The originating tool diagnostic identifier, such as a compiler error code.</param>
+    /// <param name="detail">Operator diagnostics such as an unexpected exception's full text and stack trace.</param>
     /// <exception cref="ArgumentException">A required value, or a supplied optional identifier, is blank.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="code"/> or <paramref name="message"/> is null.</exception>
     public AnalysisIssue(string code, string message, string? ruleId = null, SourceLocation? location = null,
-        string? project = null, string? diagnosticId = null)
+        string? project = null, string? diagnosticId = null, string? detail = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -34,6 +35,7 @@ public sealed record AnalysisIssue
         Location = location;
         Project = project;
         DiagnosticId = diagnosticId;
+        Detail = string.IsNullOrWhiteSpace(detail) ? null : detail;
     }
 
     /// <summary>Gets the machine-readable category of the operational problem.</summary>
@@ -53,6 +55,10 @@ public sealed record AnalysisIssue
 
     /// <summary>Gets the originating tool diagnostic identifier, such as <c>CS0246</c>, or <see langword="null"/>.</summary>
     public string? DiagnosticId { get; }
+
+    /// <summary>Gets operator diagnostics, such as a stack trace, or <see langword="null"/>.</summary>
+    /// <remarks>Hosts write it to their error or log stream; reports and protocol payloads omit it.</remarks>
+    public string? Detail { get; }
 
     internal string SortKey => CanonicalData.Encode(Code, RuleId, Location?.CanonicalKey, Message);
 }

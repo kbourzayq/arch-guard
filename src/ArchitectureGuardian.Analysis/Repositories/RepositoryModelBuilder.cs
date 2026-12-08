@@ -109,7 +109,7 @@ public sealed class RepositoryModelBuilder
         }
         catch (Exception exception)
         {
-            issues.Add(new("repository-normalization-failed", $"{exception.GetType().Name}: {exception.Message}"));
+            issues.Add(new("repository-normalization-failed", $"{exception.GetType().Name}: {exception.Message}", detail: exception.ToString()));
             return new(null, AnalysisStatus.Failed, issues);
         }
     }

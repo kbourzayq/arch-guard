@@ -73,6 +73,7 @@ internal sealed class ConsoleRenderer(TextWriter output, TextWriter error)
         foreach (var issue in issues.Distinct())
         {
             error.WriteLine($"{Location(issue.Location)}{issue.Code}{(issue.RuleId is null ? "" : $" [{issue.RuleId}]")}: {issue.Message}");
+            if (issue.Detail is { } detail) { error.WriteLine(detail); }
         }
 
         if (status == AnalysisStatus.Cancelled)

@@ -111,7 +111,8 @@ public sealed class MSBuildWorkspaceLoader
         {
             // Preserve partial projects and diagnostics; a loading exception never establishes clean coverage.
             AddWorkspaceIssues(workspace, issues);
-            issues.Add(new("workspace-load-failed", $"{request.InputPath}: {exception.GetType().Name}: {exception.Message}"));
+            issues.Add(new("workspace-load-failed", $"{request.InputPath}: {exception.GetType().Name}: {exception.Message}",
+                detail: exception.ToString()));
             return new(workspace, request.InputPath, AnalysisStatus.Incomplete, issues, contexts);
         }
     }

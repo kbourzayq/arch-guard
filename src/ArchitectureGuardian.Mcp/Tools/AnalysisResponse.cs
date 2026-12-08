@@ -34,7 +34,7 @@ internal sealed record AnalysisResponse(
     string FailOn,
     DiagnosticCounts? Counts,
     IReadOnlyList<AnalysisDiagnostic> Diagnostics,
-    IReadOnlyList<AnalysisIssue> Issues,
+    IReadOnlyList<IssueItem> Issues,
     IReadOnlyList<AcceptedCoverageGapItem> AcceptedCoverageGaps,
     ChangeSummary? Comparison = null,
     AnalysisSummary? Summary = null,

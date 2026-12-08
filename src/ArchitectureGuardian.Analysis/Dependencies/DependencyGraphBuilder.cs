@@ -143,7 +143,8 @@ public sealed class DependencyGraphBuilder
         }
         catch (Exception exception)
         {
-            extraction.Issues.Add(new("dependency-extraction-failed", $"{exception.GetType().Name}: {exception.Message}"));
+            extraction.Issues.Add(new("dependency-extraction-failed", $"{exception.GetType().Name}: {exception.Message}",
+                detail: exception.ToString()));
             return new(inventory, extraction.Graph(), AnalysisStatus.Failed, extraction.Issues);
         }
     }

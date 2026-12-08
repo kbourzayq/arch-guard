@@ -150,7 +150,8 @@ internal static class ChangeAnalysisService
                     return (new(AnalysisStatus.Incomplete, issues:
                     [
                         new("change-snapshot-load-failed",
-                            $"{exception.Message} Prepare the required SDK and cached packages for this snapshot; comparison never downloads packages.")
+                            $"{exception.Message} Prepare the required SDK and cached packages for this snapshot; comparison never downloads packages.",
+                            detail: exception.ToString())
                     ]), snapshotPolicy);
                 }
             }
@@ -165,7 +166,7 @@ internal static class ChangeAnalysisService
             [
                 new("change-snapshot-unavailable",
                     $"{exception.Message} Verify the Git base and repository inputs. In shallow clones fetch the required base/history explicitly before " +
-                        $"retrying.")
+                        $"retrying.", detail: exception.ToString())
             ]), candidatePolicy: candidatePolicy);
         }
     }

@@ -2,6 +2,9 @@
 
 Start with the command's stderr or the MCP response's `status` and `issues`.
 An empty diagnostic list alone does not establish complete analysis.
+For an unexpected failure (for example `rule-failed` or `Command failed`), the CLI
+prints the exception's full text and stack trace on stderr after the issue line,
+and the MCP server writes it to its stderr log; reports and MCP responses omit it.
 
 Use [`archguard doctor`](cli.md#diagnose-installation-and-policy-health) for actionable
 SDK/runtime, YAML, assets, ownership and analyzer installation checks. Start without

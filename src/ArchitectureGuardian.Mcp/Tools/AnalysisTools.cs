@@ -6,6 +6,7 @@ using ArchitectureGuardian.Core.Analysis;
 using ArchitectureGuardian.Core.Diagnostics;
 using ArchitectureGuardian.Core.Policies;
 using ArchitectureGuardian.Mcp.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -15,7 +16,8 @@ namespace ArchitectureGuardian.Mcp.Tools;
 
 /// <summary>Read-only full solution and Git base/candidate analysis through the shared engine.</summary>
 [McpServerToolType]
-internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options, WorkspaceCache? cache = null)
+internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options, WorkspaceCache? cache = null,
+    ILogger<AnalysisTools>? logger = null)
 {
     private const string TruncationAdvice = "Narrow the query with ruleId, module or minimumSeverity, or set summary: true for counts only.";
 
@@ -137,6 +139,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Info),
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Warning),
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Error));
+        var issues = IssueItem.From(result.Issues, logger);
         var comparison = changes?.Comparison is { } classified
             ? new ChangeSummary(changes.BaseCommit!, classified.Existing.Select(item => item.Id).ToArray(),
                 classified.New.Select(item => item.Id).ToArray(), classified.Resolved) : null;
@@ -144,7 +147,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
             result.Status.ToString().ToLowerInvariant(),
             scope, Relative(input), Relative(path), configuration, targetFramework, baseReference,
             result.IsComplete ? (changes?.GatePassed ?? policy!.Gate.Passes(result)) ? "passed" : "failed" : "not-evaluated",
-            policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, items, result.Issues,
+            policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, items, issues,
             result.AcceptedCoverageGaps.Select(gap => new AcceptedCoverageGapItem(gap.Issue.Code, gap.Issue.DiagnosticId, gap.Issue.Project,
                 gap.Issue.Message, gap.Issue.Location, gap.Reason)).ToArray(), comparison, summary, hint is not null, hint);
         var response = Build(diagnostics, null);
