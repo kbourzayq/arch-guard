@@ -124,6 +124,14 @@ Compare the rule, ownership, restriction and bound use rather than raw counts or
 diagnostic IDs. Check the YAML policy and build metadata (or a legacy XML snapshot); there is no
 automatic exporter. See [engine parity](semantic-accuracy.md).
 
+**The analyzer reports AG000 about a YamlDotNet version.** The compiler host
+bound a YamlDotNet version that differs from the one the YAML policy reader was
+built against, usually because another analyzer ships its own YamlDotNet into a
+.NET Framework compiler (Visual Studio or `msbuild.exe`). Architecture analysis is
+then unavailable rather than silently partial. Align or remove the other analyzer,
+or build with the .NET SDK compiler (`dotnet build`), which isolates each
+analyzer's dependencies.
+
 ## Policy and gate problems
 
 **Unmatched or overlapping project mappings.** Paths are relative to the policy

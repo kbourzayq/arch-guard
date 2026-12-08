@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Xml;
 using ArchitectureGuardian.Analyzers.Policies;
 using ArchitectureGuardian.Core.Rules;
@@ -61,6 +63,11 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
                     throw new ArgumentException("Supply exactly one architecture.guardian.yaml (or a legacy architecture.guardian.compiler.xml) as an AdditionalFile; do not combine formats.");
                 }
 
+                if (Path.GetFileName(files[0].Path) == CompilerPolicy.YamlFileName && YamlDotNetConflict() is { } conflict)
+                {
+                    throw new ArgumentException(conflict);
+                }
+
                 policy = Path.GetFileName(files[0].Path) == CompilerPolicy.YamlFileName
                     ? CompilerPolicy.LoadYaml(files[0], start.Options, start.Compilation, start.CancellationToken)
                     : CompilerPolicy.Load(files[0], start.CancellationToken);
@@ -82,7 +89,10 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
                 start.RegisterCompilationEndAction(end => end.ReportDiagnostic(Diagnostic.Create(Configuration, location, exception.Message)));
                 return;
             }
-            catch (Exception exception) when (exception is ArgumentException or XmlException or System.IO.IOException or UnauthorizedAccessException)
+            // TypeLoad and MissingMember failures mean the host bound an incompatible YamlDotNet; report them instead of
+            // letting the analyzer crash, which the compiler would surface only as an AD0001 warning with no rule coverage.
+            catch (Exception exception) when (exception is ArgumentException or XmlException or System.IO.IOException or UnauthorizedAccessException
+                or TypeLoadException or MissingMemberException)
             {
                 var message = exception.Message;
                 start.RegisterCompilationEndAction(end => end.ReportDiagnostic(Diagnostic.Create(Configuration, Location.None, message)));
@@ -92,6 +102,20 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
             start.RegisterSyntaxNodeAction(node => Analyze(node, policy, source), SyntaxKind.IdentifierName, SyntaxKind.GenericName, SyntaxKind.PredefinedType);
         });
     }
+
+    /// <summary>Compares the YamlDotNet the host bound with the version the policy library was built against.</summary>
+    /// <returns>A configuration message when they differ, otherwise null.</returns>
+    /// <remarks>Kept out of line so a failed YamlDotNet load is thrown inside the caller's handler, not while compiling it.</remarks>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string? YamlDotNetConflict() => YamlDotNetConflict(typeof(YamlDotNet.RepresentationModel.YamlStream).Assembly.GetName(),
+        typeof(PolicyDocumentReader).Assembly.GetReferencedAssemblies().Single(name => name.Name == "YamlDotNet"));
+
+    /// <summary>Explains a YamlDotNet version mismatch between the loaded and the expected assembly.</summary>
+    /// <param name="loaded">The YamlDotNet assembly the host bound.</param>
+    /// <param name="expected">The YamlDotNet reference of the policy library.</param>
+    /// <returns>A configuration message when the versions differ, otherwise null.</returns>
+    internal static string? YamlDotNetConflict(AssemblyName loaded, AssemblyName expected) => loaded.Version == expected.Version ? null
+        : $"the compiler host loaded YamlDotNet {loaded.Version}, but the YAML policy reader needs {expected.Version}. Another analyzer probably ships a different YamlDotNet; align or remove it, or build with the .NET SDK compiler, which isolates analyzer dependencies.";
 
     private static void Analyze(SyntaxNodeAnalysisContext context, CompilerPolicy policy, string source)
     {
