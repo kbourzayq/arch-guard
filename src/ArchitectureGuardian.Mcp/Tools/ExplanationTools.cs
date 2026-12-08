@@ -126,7 +126,8 @@ internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceO
             diagnostic.Message, new(diagnostic.Id, diagnostic.RuleId, diagnostic.Severity.ToString().ToLowerInvariant(),
                 diagnostic.Message, diagnostic.Location, diagnostic.Target, diagnostic.Evidence, diagnostic.Remediation,
                 diagnostic.DocumentationUrl.AbsoluteUri,
-                diagnostic.Violation.Classification is { } kind ? char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..] : null), context.DependencyPath, context.PolicyConstraints,
+                diagnostic.Violation.Classification is { } kind ? char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..] : null,
+                diagnostic.Evidence.Count), context.DependencyPath, context.PolicyConstraints,
             context.PublicContracts, remediation, result.Issues), cancellationToken);
     }
 

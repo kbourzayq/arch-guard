@@ -137,18 +137,18 @@ public sealed class AnalysisToolTests
             File.Delete(Path.Combine(root, "App", "Broken.cs"));
             await File.WriteAllTextAsync(source, "public class Use { " + string.Join(" ", Enumerable.Range(0, 600)
                 .Select(index => $"public Library.Target Field{index};")) + " }", token);
-            var oversized = await client.CallToolAsync("analyze_solution", Arguments(), cancellationToken: token);
-            Assert.True(oversized.IsError);
-            Assert.Null(oversized.StructuredContent);
-            Assert.Equal("An error occurred invoking 'analyze_solution': Context exceeds 65536 UTF-8 bytes. Use a smaller complete input/policy scope.",
-                Assert.IsType<TextContentBlock>(Assert.Single(oversized.Content)).Text);
+            // 600 evidence facts once exceeded the payload limit; the response now caps evidence and reports the total.
+            using var capped = await Call(client, "analyze_solution", Arguments(), token);
+            var cappedFinding = Assert.Single(capped.RootElement.GetProperty("diagnostics").EnumerateArray());
+            Assert.Equal(5, cappedFinding.GetProperty("evidence").GetArrayLength());
+            Assert.True(cappedFinding.GetProperty("evidenceCount").GetInt32() >= 600);
         }, root: root, trusted: true);
     }
 
-    /// <summary>Comparison results retain the same complete-scope advice and explicit oversized failure as full scans.</summary>
+    /// <summary>Comparison results cap evidence per finding like full scans instead of failing on payload size.</summary>
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Oversized_changes_suggest_a_smaller_complete_scope_without_filters()
+    public async Task Changes_cap_evidence_per_finding()
     {
         using var fixture = new ChangeInputFiles();
         await fixture.Initialize();
@@ -160,11 +160,11 @@ public sealed class AnalysisToolTests
             var arguments = Arguments();
             arguments["baseReference"] = "HEAD";
             arguments["scope"] = "solution";
-            var oversized = await client.CallToolAsync("analyze_changes", arguments, cancellationToken: token);
-            Assert.True(oversized.IsError);
-            Assert.Null(oversized.StructuredContent);
-            Assert.Equal("An error occurred invoking 'analyze_changes': Context exceeds 65536 UTF-8 bytes. Use a smaller complete input/policy scope.",
-                Assert.IsType<TextContentBlock>(Assert.Single(oversized.Content)).Text);
+            arguments["maxEvidencePerFinding"] = 2;
+            using var capped = await Call(client, "analyze_changes", arguments, token);
+            var finding = Assert.Single(capped.RootElement.GetProperty("diagnostics").EnumerateArray());
+            Assert.Equal(2, finding.GetProperty("evidence").GetArrayLength());
+            Assert.True(finding.GetProperty("evidenceCount").GetInt32() >= 600);
         }, root: fixture.Root, trusted: true);
     }
 

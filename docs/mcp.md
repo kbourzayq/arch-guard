@@ -397,6 +397,7 @@ Optional output arguments:
 
 | Argument | Effect |
 | --- | --- |
+| `maxEvidencePerFinding` | Evidence facts per finding, 1 to 100, default 5; `evidenceCount` gives the total |
 | `reload` | `analyze_solution` only: discard the warm workspace and reload MSBuild |
 
 `analyze_solution` keeps its loaded MSBuild workspace between calls for the same
@@ -423,7 +424,7 @@ additive nullable field:
 | `gateOutcome` | `passed` or `failed` only for completed analysis; otherwise `not-evaluated` |
 | `failOn` | configured inclusive severity threshold (`info`, `warning`, `error`); `unavailable` if candidate policy could not load |
 | `counts` | `{total, info, warning, error}` integers for all available candidate diagnostics |
-| `diagnostics` | complete array of `{id, ruleId, severity, message, location, target, evidence, remediation, documentationUrl}` |
+| `diagnostics` | complete array of `{id, ruleId, severity, message, location, target, evidence, remediation, documentationUrl, classification, evidenceCount}`; `evidence` holds the first `maxEvidencePerFinding` facts in canonical order |
 | `issues` | array of `{code, message, ruleId, location, project, diagnosticId}` coverage issues; all but code and message may be null |
 | `acceptedCoverageGaps` | array of `{code, diagnosticId, project, message, location, reason}` issues accepted by the policy's `coverage.acceptedIssueCodes`; `completed` with gaps means complete with accepted gaps |
 | `comparison` | null for full scans or an unavailable base; otherwise `{baseCommit, existing, new, resolved}` |
@@ -439,8 +440,9 @@ metadata supplies remediation and documentation. Enum values are lowercase strin
 fail its gate, or pass with warnings below `failOn`. Incomplete/failed results retain
 available findings and issues with no gate decision, even if counts are zero.
 Requested cancellation follows SDK cancellation instead of returning a successful
-tool payload. Oversized output is an explicit tool error with no structured result;
-use a smaller complete input/policy scope. Findings and evidence are never truncated.
+tool payload. Evidence is capped per finding with its total in `evidenceCount`.
+Oversized output is an explicit tool error with no structured result;
+use a smaller complete input/policy scope.
 
 ### `analyze_changes`
 
@@ -477,6 +479,7 @@ Unavailable refs, policy or snapshot loads return incomplete coverage with issue
 and `gateOutcome: "not-evaluated"`, delivered with `isError: false`. Invalid tool
 arguments or candidate paths produce tool errors. Cancellation follows SDK semantics;
 output above 65536 UTF-8 bytes is an explicit error with no truncated result.
+The same output arguments as `analyze_solution` apply, except `reload`.
 
 ### `explain_violation`
 
@@ -520,7 +523,7 @@ severity-only policy changes. This ID is not a repository-wide snapshot hash.
 | `policyPath`, `inputPath`, `configuration`, `targetFramework` | Root-relative paths and requested build context; input/build values null in rule mode |
 | `rule` | Same `Rule` metadata as `list_rules`; null if incomplete analysis cannot resolve the diagnostic |
 | `explanation` | Rule semantics, the original diagnostic message, or an explanation of unresolved coverage |
-| `diagnostic` | Unmodified diagnostic projection from `analyze_solution`, including all evidence and available source ranges; null in rule mode or unresolved incomplete analysis |
+| `diagnostic` | The `analyze_solution` diagnostic projection with all evidence (no per-finding cap) and available source ranges; null in rule mode or unresolved incomplete analysis |
 | `dependencyPath` | Ordered `{kind, identity}` endpoints from the evaluator; empty without an instance |
 | `policyConstraints` | `{scope, setting, values: string[]}`; symbolic owning scope and relevant configured values, without fabricated YAML coordinates |
 | `publicContracts` | Declared `contract:MODULE/ID` alternatives, not verified replacement APIs or permission guarantees |
