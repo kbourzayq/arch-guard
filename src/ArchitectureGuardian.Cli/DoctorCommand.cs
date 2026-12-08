@@ -13,10 +13,18 @@ internal static class DoctorCommand
     {
         var input = new Argument<string>("input") { Description = "Explicit .sln, .slnx or C# project path." };
         var policy = new Option<string>("--policy") { Required = true, Description = "Explicit YAML policy; never modified." };
-        var trusted = new Option<bool>("--trusted") { Description = "Authorize workspace evaluation and repository build logic/generators. No restore or install." };
+        var trusted = new Option<bool>("--trusted")
+        {
+            Description = "Authorize workspace evaluation and repository build logic/generators. No restore or " +
+            "install."
+        };
         var configuration = new Option<string?>("--configuration") { Description = "Build configuration; required explicitly with --trusted." };
         var framework = new Option<string?>("--framework") { Description = "Explicit framework; required for multi-targeted projects." };
-        var workflow = new Option<string>("--workflow") { DefaultValueFactory = _ => "scan", Description = "Required integration: scan (default), compiler, mcp or ci." };
+        var workflow = new Option<string>("--workflow")
+        {
+            DefaultValueFactory = _ => "scan",
+            Description = "Required integration: scan (default), compiler, mcp or ci."
+        };
         var format = new Option<string>("--format") { DefaultValueFactory = _ => "text", Description = "text (default) or json (doctor schema v1)." };
         var command = new Command("doctor", "Diagnose installation and policy health; architecture compliance requires a separate scan.")
             { input, policy, trusted, configuration, framework, workflow, format };
@@ -43,8 +51,10 @@ internal static class DoctorCommand
         });
         command.SetAction(async (result, token) =>
         {
-            var request = new WorkspaceLoadRequest(result.GetValue(input)!, result.GetValue(trusted), result.GetValue(configuration) ?? "Debug", result.GetValue(framework));
-            var diagnosis = await new DoctorService().DiagnoseAsync(request, result.GetValue(policy)!, result.GetValue(workflow)!, new YamlPolicyLoader(), token);
+            var request = new WorkspaceLoadRequest(result.GetValue(input)!, result.GetValue(trusted), result.GetValue(configuration) ?? "Debug",
+                result.GetValue(framework));
+            var diagnosis = await new DoctorService().DiagnoseAsync(request, result.GetValue(policy)!, result.GetValue(workflow)!, new YamlPolicyLoader(),
+                token);
             if (result.GetValue(format) == "json")
             {
                 var report = JsonSerializer.Serialize(new
@@ -87,14 +97,20 @@ internal static class DoctorCommand
             else
             {
                 output.WriteLine($"Doctor: {diagnosis.Status.ToString().ToLowerInvariant()}; workflow={diagnosis.Workflow}; exit={diagnosis.ExitCode}");
-                output.WriteLine($"Input: {request.InputPath}; policy: {diagnosis.PolicyPath}; trusted={request.IsTrusted}; configuration={request.Configuration}; framework={request.TargetFramework ?? "single declared framework"}");
-                foreach (var context in diagnosis.Contexts) { output.WriteLine($"Evaluated: {context.ProjectPath}; configuration={context.Configuration}; framework={context.TargetFramework}; declared=[{string.Join(", ", context.DeclaredFrameworks)}]"); }
+                output.WriteLine($"Input: {request.InputPath}; policy: {diagnosis.PolicyPath}; trusted={request.IsTrusted}; " +
+                    $"configuration={request.Configuration}; framework={request.TargetFramework ?? "single declared framework"}");
+                foreach (var context in diagnosis.Contexts)
+                {
+                    output.WriteLine($"Evaluated: {context.ProjectPath}; configuration={context.Configuration}; " +
+                    $"framework={context.TargetFramework}; declared=[{string.Join(", ", context.DeclaredFrameworks)}]");
+                }
                 foreach (var check in diagnosis.Checks)
                 {
                     output.WriteLine($"[{check.Mode}/{check.Status}/{(check.Required ? "required" : "optional")}] {check.Id} ({check.Scope}): {check.Message}");
                     output.WriteLine("  Next: " + check.Remediation);
                 }
-                output.WriteLine("Environment/configuration health does not imply architecture compliance. Run a separate archguard scan with the same input, policy, configuration/framework and explicit trust.");
+                output.WriteLine("Environment/configuration health does not imply architecture compliance. Run a separate archguard scan with the same " +
+                    "input, policy, configuration/framework and explicit trust.");
             }
             return diagnosis.ExitCode;
         });

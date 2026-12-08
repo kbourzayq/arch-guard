@@ -38,7 +38,8 @@ public sealed class ServiceLifetimesRule : IArchitectureRule<DependencyBuildResu
                 {
                     var text = $"Singleton '{singleton.ServiceType}' is created by a factory, so its dependencies cannot be checked statically.";
                     violations.Add(AspNetCoreEvaluation.Violation(Descriptor, module, singleton.Project, singleton.ServiceType, text,
-                        "Enable ServiceProviderOptions.ValidateScopes and ValidateOnBuild in tests or development, and resolve scoped services through IServiceScopeFactory inside the singleton.",
+                        "Enable ServiceProviderOptions.ValidateScopes and ValidateOnBuild in tests or development, and resolve scoped services through " +
+                            "IServiceScopeFactory inside the singleton.",
                         [new DiagnosticEvidence(text, singleton.Location)], ViolationClassification.RuntimeValidationRequired,
                         "lifetime", ["Singleton"], singleton.ServiceType));
                     continue;
@@ -66,10 +67,12 @@ public sealed class ServiceLifetimesRule : IArchitectureRule<DependencyBuildResu
                         var proven = lifetimes.Length == 1 && !ambiguous && sameProject;
                         var text = proven
                             ? $"Singleton '{singleton.ServiceType}' captures scoped service '{service}' ({path})."
-                            : $"Singleton '{singleton.ServiceType}' may capture scoped service '{service}' ({path}); the constructor choice, the service's registrations or their container are ambiguous.";
+                            : $"Singleton '{singleton.ServiceType}' may capture scoped service '{service}' ({path}); the constructor choice, the service's " +
+                                $"registrations or their container are ambiguous.";
                         violations.Add(AspNetCoreEvaluation.Violation(Descriptor, module, singleton.Project, singleton.ServiceType, text,
                             "Register the singleton as scoped, make the dependency a singleton, or resolve it from an IServiceScopeFactory scope when needed.",
-                            [new DiagnosticEvidence(text, singleton.Location), new DiagnosticEvidence($"'{service}' is registered as Scoped.", scoped.Location)],
+                            [new DiagnosticEvidence(text, singleton.Location), new DiagnosticEvidence($"'{service}' is registered as Scoped.",
+                                scoped.Location)],
                             proven ? ViolationClassification.Proven : ViolationClassification.Potential,
                             "lifetime", ["Singleton", "Scoped"], service));
                         continue;
@@ -79,7 +82,8 @@ public sealed class ServiceLifetimesRule : IArchitectureRule<DependencyBuildResu
                     {
                         // A transient inherits the lifetime of its consumer, so its own scoped dependencies are captured too.
                         ambiguous |= !sameProject || targets.Any(item => item.HasAmbiguousConstructor);
-                        foreach (var next in targets.Where(item => !item.IsFactory).SelectMany(item => item.ImplementationDependencies).Distinct(StringComparer.Ordinal))
+                        foreach (var next in targets.Where(item => !item.IsFactory).SelectMany(item => item.ImplementationDependencies)
+                            .Distinct(StringComparer.Ordinal))
                         {
                             queue.Enqueue((next, path + " → " + next));
                         }

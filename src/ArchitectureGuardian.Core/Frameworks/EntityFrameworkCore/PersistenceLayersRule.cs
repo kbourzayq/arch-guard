@@ -34,7 +34,8 @@ public sealed class PersistenceLayersRule : IArchitectureRule<DependencyBuildRes
                 var violation = $"Type '{user}' in layer '{source.LayerId}' uses EF Core type '{symbol}'.";
                 violations.Add(EntityFrameworkCoreEvaluation.Violation(Descriptor, source.ModuleId, project, user,
                     $"{violation} Project '{project}' is outside the persistence layers ({string.Join(", ", layers)}).",
-                    "Move the data access into a persistence-layer repository and depend on its interface, or add the layer to entityFrameworkCore.persistenceLayers if it is meant to own persistence.",
+                    "Move the data access into a persistence-layer repository and depend on its interface, or add the layer to " +
+                        "entityFrameworkCore.persistenceLayers if it is meant to own persistence.",
                     group.Select(item => new DiagnosticEvidence(violation, item.Location)), ViolationClassification.Proven,
                     "persistenceLayers", layers, symbol));
             }

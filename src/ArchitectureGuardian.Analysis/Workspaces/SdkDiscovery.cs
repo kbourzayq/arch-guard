@@ -75,7 +75,8 @@ internal static class SdkDiscovery
         var diagnostics = await error.ConfigureAwait(false);
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"The input's .NET host/SDK is unavailable. Install the SDK required by global.json. {diagnostics} {response}".Trim());
+            throw new InvalidOperationException($"The input's .NET host/SDK is unavailable. Install the SDK required by global.json. {diagnostics} " +
+                $"{response}".Trim());
         }
 
         return response;

@@ -147,7 +147,8 @@ public sealed class LayerDependenciesRuleTests
         var context = Context([Evidence(Domain, Infrastructure)], selectedRule: "AG001");
         var policy = context.Repository!.Policy;
         var selected = policy.SelectRules<DependencyBuildResult>([new ModuleDependenciesRule(), new LayerDependenciesRule()]);
-        var result = await new AnalysisService<DependencyBuildResult>(selected).AnalyzeAsync(new(context, policy.SeverityPolicy), TestContext.Current.CancellationToken);
+        var result = await new AnalysisService<DependencyBuildResult>(selected).AnalyzeAsync(new(context, policy.SeverityPolicy),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("AG001", Assert.Single(selected).Descriptor.Id);
         Assert.Equal(AnalysisStatus.Completed, result.Status);
@@ -163,7 +164,8 @@ public sealed class LayerDependenciesRuleTests
         var selection = new ArchitecturePolicy(policy.Modules, policy.Layers,
             new Dictionary<string, DiagnosticSeverity> { ["AG001"] = DiagnosticSeverity.Warning, ["AG002"] = DiagnosticSeverity.Error });
         var rules = selection.SelectRules<DependencyBuildResult>([new LayerDependenciesRule(), new ModuleDependenciesRule()]);
-        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, selection.SeverityPolicy), TestContext.Current.CancellationToken);
+        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, selection.SeverityPolicy),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(AnalysisStatus.Completed, result.Status);
         Assert.Equal(2, result.Diagnostics.Count);

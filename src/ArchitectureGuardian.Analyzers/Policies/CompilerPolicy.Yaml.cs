@@ -47,7 +47,8 @@ internal sealed partial class CompilerPolicy
         if (!options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.MSBuildProjectFullPath", out var sourcePath)
             || string.IsNullOrWhiteSpace(sourcePath))
         {
-            throw new ArgumentException("YAML policy requires project metadata from the ArchitectureGuardian.Analyzers build targets (MSBuildProjectFullPath).");
+            throw new ArgumentException("YAML policy requires project metadata from the ArchitectureGuardian.Analyzers build targets " +
+                "(MSBuildProjectFullPath).");
         }
         Add(compilation.AssemblyName ?? "", sourcePath);
         foreach (var project in options.AdditionalFiles)
@@ -71,7 +72,8 @@ internal sealed partial class CompilerPolicy
             }
             if (string.IsNullOrWhiteSpace(name))
             {
-                throw new ArgumentException("Project reference '" + project.Path + "' has no evaluated assembly identity. Restore and reload the project with the analyzer build targets enabled.");
+                throw new ArgumentException("Project reference '" + project.Path
+                    + "' has no evaluated assembly identity. Restore and reload the project with the analyzer build targets enabled.");
             }
             Add(name!, project.Path);
         }
@@ -82,7 +84,8 @@ internal sealed partial class CompilerPolicy
             var name = reference.Compilation.AssemblyName;
             if (name is null || !policy.Contains(name))
             {
-                throw new ArgumentException("Project reference '" + name + "' has no YAML ownership metadata. Reload the project with the analyzer build targets enabled.");
+                throw new ArgumentException("Project reference '" + name + "' has no YAML ownership metadata. Reload the project with the analyzer build " +
+                    "targets enabled.");
             }
         }
         return policy;

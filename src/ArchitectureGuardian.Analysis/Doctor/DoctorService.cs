@@ -41,26 +41,33 @@ public sealed class DoctorService
             try
             {
                 var identity = RepositoryModelBuilder.RelativePath(root, request.InputPath);
-                checks.Add(new("input-root", request.InputPath, "static", "passed", true, $"Policy-relative input: {identity}.", "Keep the policy directory above the input and all participating projects/source files."));
+                checks.Add(new("input-root", request.InputPath, "static", "passed", true, $"Policy-relative input: {identity}.",
+                    "Keep the policy directory above the input and all participating projects/source files."));
             }
             catch (ArgumentException exception)
             {
-                checks.Add(new("input-root", request.InputPath, "static", "blocked", true, exception.Message, "Move the policy above the input and all participating projects, then adjust its relative selectors."));
+                checks.Add(new("input-root", request.InputPath, "static", "blocked", true, exception.Message,
+                    "Move the policy above the input and all participating projects, then adjust its relative selectors."));
             }
             ArchitecturePolicy? policy = null;
             try
             {
                 policy = await policyLoader.LoadAsync(policyPath, cancellationToken).ConfigureAwait(false);
-                checks.Add(new("policy", policyPath, "static", "passed", true, "Policy YAML and selected rule IDs are valid.", "Review ownership separately against the evaluated inventory."));
+                checks.Add(new("policy", policyPath, "static", "passed", true, "Policy YAML and selected rule IDs are valid.",
+                    "Review ownership separately against the evaluated inventory."));
                 foreach (var rule in policy.SeverityPolicy.RuleSeverities.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 {
                     checks.Add(new("rule-selection", rule.Key, "static", "informational", false,
                         $"Solution severity: {rule.Value.ToString().ToLowerInvariant()}; gate threshold: {policy.Gate.FailOn.ToString().ToLowerInvariant()}.",
                         rule.Key == "AG003" ? "AG003 requires a separate whole-solution scan; the compiler cannot check cycles."
                             // ASP rules need solution-wide endpoint and registration facts, so no compiler diagnostic exists for them.
-                            : rule.Key.StartsWith("ASP", StringComparison.Ordinal) ? $"{rule.Key} runs only in solution scans; the compiler analyzer does not report ASP.NET Core rules."
-                            : rule.Key.StartsWith("EF", StringComparison.Ordinal) ? $"{rule.Key} runs only in solution scans; the compiler analyzer does not report EF Core rules."
-                            : rule.Key.StartsWith("ABP", StringComparison.Ordinal) ? $"{rule.Key} runs only in solution scans; the compiler analyzer does not report ABP Framework rules."
+                            : rule.Key.StartsWith("ASP",
+                                StringComparison.Ordinal) ? $"{rule.Key} runs only in solution scans; the compiler analyzer does not report ASP.NET Core rules."
+                            : rule.Key.StartsWith("EF",
+                                StringComparison.Ordinal) ? $"{rule.Key} runs only in solution scans; the compiler analyzer does not report EF Core rules."
+                            : rule.Key.StartsWith("ABP",
+                                StringComparison.Ordinal)
+                                ? $"{rule.Key} runs only in solution scans; the compiler analyzer does not report ABP Framework rules."
                             : "Compiler overrides apply only to selected rules; solution scans use YAML severity."));
                 }
             }
@@ -77,7 +84,8 @@ public sealed class DoctorService
             }
             else
             {
-                checks.Add(new("sdk", workingDirectory, "static", "notRun", true, "The input directory does not exist.", "Correct the input path, then retry SDK discovery."));
+                checks.Add(new("sdk", workingDirectory, "static", "notRun", true, "The input directory does not exist.",
+                    "Correct the input path, then retry SDK discovery."));
             }
             DoctorStaticChecks.Inspect(root, request, workflow, checks, cancellationToken);
             if (inputValid)
@@ -90,14 +98,21 @@ public sealed class DoctorService
                         var project = Path.GetFullPath(path, root);
                         var assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
                         checks.Add(new("assets-hint", project, "static", File.Exists(assets) ? "informational" : "warning", false,
-                            $"Unevaluated default assets path {(File.Exists(assets) ? "exists" : "is missing")}: {assets}. Conditions/imports may change participation and asset paths.",
-                            "After reviewing build trust, restore explicitly for the selected configuration/framework. Use --trusted to check evaluated assets and coverage."));
+                            $"Unevaluated default assets path {(File.Exists(assets) ? "exists" : "is missing")}: {assets}. Conditions/imports may change " +
+                                $"participation and asset paths.",
+                            "After reviewing build trust, restore explicitly for the selected configuration/framework. Use --trusted to check evaluated " +
+                                "assets and coverage."));
                     }
-                    foreach (var issue in issues) { checks.Add(new(issue.Code, request.InputPath, "static", "warning", false, issue.Message, "Use trusted evaluation to resolve literal project hints.")); }
+                    foreach (var issue in issues)
+                    {
+                        checks.Add(new(issue.Code, request.InputPath, "static", "warning", false, issue.Message,
+                        "Use trusted evaluation to resolve literal project hints."));
+                    }
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or ArgumentException)
                 {
-                    checks.Add(new("static-inventory", request.InputPath, "static", "warning", false, exception.Message, "Correct unreadable literal XML/paths; trusted loading determines actual participation."));
+                    checks.Add(new("static-inventory", request.InputPath, "static", "warning", false, exception.Message,
+                        "Correct unreadable literal XML/paths; trusted loading determines actual participation."));
                 }
             }
 
@@ -107,7 +122,8 @@ public sealed class DoctorService
                 {
                     checks.Add(new(id, request.InputPath, "evaluated", "notRun", id is "workspace" or "ownership" || workflow == "compiler",
                         "Project/build checks were not run. Static observations do not establish effective settings or ownership coverage.",
-                        "Fix static blockers, review repository build logic, then rerun with --trusted --configuration <name> and --framework <tfm> for multi-targeting."));
+                        "Fix static blockers, review repository build logic, then rerun with --trusted --configuration <name> and --framework <tfm> for " +
+                            "multi-targeting."));
                 }
                 return new(request, policyPath, workflow, AnalysisStatus.Incomplete, null, checks, contexts);
             }
@@ -121,44 +137,53 @@ public sealed class DoctorService
             foreach (var issue in workspace.Issues)
             {
                 checks.Add(new(issue.Code, request.InputPath, "evaluated", "blocked", true, issue.Message,
-                    "Resolve the named SDK/framework/assets/reference/compiler/generator problem; restore/build explicitly in this trusted context and retry."));
+                    "Resolve the named SDK/framework/assets/reference/compiler/generator problem; restore/build explicitly in this trusted context and " +
+                        "retry."));
             }
             cancellationToken.ThrowIfCancellationRequested();
             if (policy is not null && workspace.Solution is { } solution)
             {
                 try
                 {
-                    _ = new ResolvedPolicy(policy, solution.Projects.Select(project => ProjectPattern.NormalizeIdentity(Path.GetRelativePath(root, project.FilePath
+                    _ = new ResolvedPolicy(policy, solution.Projects.Select(project => ProjectPattern.NormalizeIdentity(Path.GetRelativePath(root,
+                        project.FilePath
                         ?? throw new ArgumentException("Project path is unavailable.")).Replace('\\', '/'))));
                     checks.Add(new("ownership", policyPath, "evaluated", workspace.Status == AnalysisStatus.Completed ? "passed" : "warning", true,
-                        "Available projects have unique module/layer/contract ownership and selectors match this inventory. Workspace coverage remains independent.",
+                        "Available projects have unique module/layer/contract ownership and selectors match this inventory. Workspace coverage remains " +
+                            "independent.",
                         "Review inspect output; only completed workspace coverage establishes a complete ownership inventory."));
                 }
                 catch (ArgumentException exception)
                 {
                     checks.Add(new("ownership", policyPath, "evaluated", "blocked", true, exception.Message,
-                        "Adjust stale, overlapping or missing selectors relative to the policy directory, then rerun inspect/doctor. Review discovery proposals manually if needed."));
+                        "Adjust stale, overlapping or missing selectors relative to the policy directory, then rerun inspect/doctor. Review discovery " +
+                            "proposals manually if needed."));
                 }
             }
             else
             {
-                checks.Add(new("ownership", policyPath, "evaluated", "notRun", true, "Ownership requires valid YAML and an available workspace.", "Fix policy/workspace blockers and retry; doctor does not synthesize policy."));
+                checks.Add(new("ownership", policyPath, "evaluated", "notRun", true, "Ownership requires valid YAML and an available workspace.",
+                    "Fix policy/workspace blockers and retry; doctor does not synthesize policy."));
             }
             foreach (var context in contexts)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await DoctorCompilerChecks.InspectAsync(workspace, context, policyPath, policy, workflow == "compiler", checks, cancellationToken).ConfigureAwait(false);
+                await DoctorCompilerChecks.InspectAsync(workspace, context, policyPath, policy, workflow == "compiler", checks,
+                    cancellationToken).ConfigureAwait(false);
             }
             return new(request, policyPath, workflow, workspace.Status, workspaceStatus, checks, contexts);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            checks.Add(new("cancelled", request.InputPath, "static", "notRun", true, "Doctor was cancelled; retained checks and contexts are partial.", "Rerun doctor to obtain complete diagnostics."));
+            checks.Add(new("cancelled", request.InputPath, "static", "notRun", true, "Doctor was cancelled; retained checks and contexts are partial.",
+                "Rerun doctor to obtain complete diagnostics."));
             return new(request, policyPath, workflow, AnalysisStatus.Cancelled, workspaceStatus, checks, contexts);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException or Win32Exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or InvalidOperationException
+            or Win32Exception)
         {
-            checks.Add(new("doctor-failed", request.InputPath, "static", "blocked", true, exception.Message, "Correct the reported access or host problem and rerun."));
+            checks.Add(new("doctor-failed", request.InputPath, "static", "blocked", true, exception.Message,
+                "Correct the reported access or host problem and rerun."));
             return new(request, policyPath, workflow, AnalysisStatus.Failed, workspaceStatus, checks, contexts);
         }
     }
@@ -175,7 +200,9 @@ public sealed class DoctorService
                 {
                     // Trusted only: the host honors the input's global.json (including sdk.paths) and runs the selected SDK.
                     var sdk = await SdkDiscovery.ResolveAsync(directory, trusted, deadline.Token).ConfigureAwait(false);
-                    checks.Add(new(id, directory, "static", "passed", true, $"Input-selected SDK: {sdk}; global.json selection is honored without evaluating projects.", "Install the SDK/reference/workload packs required by this input. Selection alone does not prove workspace compatibility."));
+                    checks.Add(new(id, directory, "static", "passed", true,
+                        $"Input-selected SDK: {sdk}; global.json selection is honored without evaluating projects.",
+                        "Install the SDK/reference/workload packs required by this input. Selection alone does not prove workspace compatibility."));
                 }
                 else if (id == "sdk")
                 {
@@ -187,17 +214,20 @@ public sealed class DoctorService
                     var runtimes = await SdkDiscovery.QueryHostAsync("--list-runtimes", deadline.Token).ConfigureAwait(false);
                     var available = runtimes.Split('\n').Any(line => line.StartsWith("Microsoft.NETCore.App 10.", StringComparison.Ordinal));
                     checks.Add(new(id, "dotnet", "static", available ? "passed" : "blocked", true,
-                        available ? ".NET 10 runtime is available for CLI/MCP." : "The selected dotnet host does not list the .NET 10 runtime required by CLI/MCP.",
+                        available ? ".NET 10 runtime is available for CLI/MCP." : "The selected dotnet host does not list the .NET 10 runtime required by " +
+                            "CLI/MCP.",
                         "Install a .NET 10 runtime/SDK matching the tool's CPU architecture; check dotnet --list-runtimes in the same environment."));
                 }
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                checks.Add(new(id, directory, "static", "blocked", true, ".NET metadata query exceeded its 15-second deadline.", "Check the dotnet host/PATH and global.json, then retry."));
+                checks.Add(new(id, directory, "static", "blocked", true, ".NET metadata query exceeded its 15-second deadline.",
+                    "Check the dotnet host/PATH and global.json, then retry."));
             }
             catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or IOException or UnauthorizedAccessException)
             {
-                checks.Add(new(id, directory, "static", "blocked", true, exception.Message, "Install the input's SDK and .NET 10 runtime; check PATH, DOTNET_HOST_PATH and global.json. No restore/install was attempted."));
+                checks.Add(new(id, directory, "static", "blocked", true, exception.Message,
+                    "Install the input's SDK and .NET 10 runtime; check PATH, DOTNET_HOST_PATH and global.json. No restore/install was attempted."));
             }
         }
     }
@@ -213,7 +243,8 @@ public sealed class DoctorService
         }
         catch (JsonException exception)
         {
-            checks.Add(new("sdk", directory, "static", "blocked", true, $"global.json is invalid: {exception.Message}", "Fix the global.json syntax or sdk section. No SDK was resolved."));
+            checks.Add(new("sdk", directory, "static", "blocked", true, $"global.json is invalid: {exception.Message}",
+                "Fix the global.json syntax or sdk section. No SDK was resolved."));
             return;
         }
 
@@ -227,7 +258,8 @@ public sealed class DoctorService
         if (selection.HasCustomPaths)
         {
             checks.Add(new("sdk", selection.Path, "static", "warning", true,
-                $"global.json sdk.paths ({string.Join(", ", selection.Paths)}) may select repository-local SDK code, which is not executed without --trusted.", Verify));
+                $"global.json sdk.paths ({string.Join(", ", selection.Paths)}) may select repository-local SDK code, which is not executed without --trusted.",
+                    Verify));
             return;
         }
 
@@ -246,6 +278,7 @@ public sealed class DoctorService
             }
         }
 
-        checks.Add(new("sdk", selection.Path, "static", "informational", true, $"{request}. Installed-SDK compatibility is verified only with --trusted.", Verify));
+        checks.Add(new("sdk", selection.Path, "static", "informational", true, $"{request}. Installed-SDK compatibility is verified only with --trusted.",
+            Verify));
     }
 }

@@ -23,7 +23,8 @@ public sealed class IncompleteScanIssueTests
         var inputPath = Path.Combine(root, "Input.slnx");
         var policyPath = Path.Combine(root, "policy.yaml");
         await File.WriteAllTextAsync(Path.Combine(root, "App", "Broken.cs"), "class Broken : MissingType { }", TestContext.Current.CancellationToken);
-        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), "restore", inputPath, "--source", root, "--disable-parallel", "--disable-build-servers");
+        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), "restore", inputPath, "--source", root, "--disable-parallel",
+            "--disable-build-servers");
         Assert.True(restore.ExitCode == 0, restore.Output + restore.Error);
         var policy = await new YamlPolicyLoader().LoadAsync(policyPath, TestContext.Current.CancellationToken);
         Assert.True(policy.SelectRules(SolutionRules.All).Count >= 3);

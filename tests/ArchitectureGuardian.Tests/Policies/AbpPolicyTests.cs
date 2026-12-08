@@ -97,7 +97,8 @@ public sealed class AbpPolicyTests
     [Fact]
     public void Conventions_are_scoped_and_overridden_through_policy()
     {
-        var policy = Load(Extends.Replace("    version: 1.0.0\n", "    version: 1.0.0\n    exclude: [\"layer:Tests\", \"rule:ABP004\"]\n", StringComparison.Ordinal)
+        var policy = Load(Extends.Replace("    version: 1.0.0\n", "    version: 1.0.0\n    exclude: [\"layer:Tests\", \"rule:ABP004\"]\n",
+            StringComparison.Ordinal)
             + Declarations.Replace("  - id: Tests\n    projects: [\"test/**/*.csproj\"]\n", "", StringComparison.Ordinal)
                 .Replace(", \"test/**/*.csproj\"", "", StringComparison.Ordinal) + """
             abp:

@@ -110,10 +110,12 @@ public sealed class AbpRuleTests(AbpWorkspaceFixture fixture) : IClassFixture<Ab
         Assert.Equal(("Host", "Acme.BookStore.Web.BookCatalogController"), (violation.Target.Module, violation.Target.Symbol));
         Assert.Equal("Volo.Abp.Domain.Repositories.IRepository<Acme.Catalog.Book, System.Guid>", violation.Context!.DependencyPath[1].Identity);
         // Custom repository interfaces and their EF Core implementations are repositories too, used in allowed layers.
-        Assert.Contains(context.Abp!.RepositoryUses, item => item.Repository == "Acme.Catalog.IBookRepository" && item.Project.Contains("EntityFrameworkCore", StringComparison.Ordinal));
+        Assert.Contains(context.Abp!.RepositoryUses, item => item.Repository == "Acme.Catalog.IBookRepository" && item.Project.Contains("EntityFrameworkCore",
+            StringComparison.Ordinal));
 
         // Scoping the convention to include the host removes the finding.
-        var scoped = await BuildAsync(await PolicyAsync("exclude: [layer:Tests]", "exclude: [layer:Tests]\nabp:\n  repositoryLayers: [Application, Domain, Host, Persistence]"));
+        var scoped = await BuildAsync(await PolicyAsync("exclude: [layer:Tests]",
+            "exclude: [layer:Tests]\nabp:\n  repositoryLayers: [Application, Domain, Host, Persistence]"));
         Assert.Empty(await EvaluateAsync(scoped, "ABP003"));
     }
 
@@ -128,7 +130,8 @@ public sealed class AbpRuleTests(AbpWorkspaceFixture fixture) : IClassFixture<Ab
             Targets(violations, ViolationClassification.Potential));
         Assert.Empty(Targets(violations, ViolationClassification.Proven));
         Assert.All(violations, item => Assert.Contains("potential concern", item.Message, StringComparison.Ordinal));
-        var inherited = violations.Single(item => item.Context!.DependencyPath[^1].Identity == "Acme.Ordering.OrderCrudAppService.CreateAsync(Acme.Ordering.OrderDto)");
+        var inherited = violations.Single(item
+            => item.Context!.DependencyPath[^1].Identity == "Acme.Ordering.OrderCrudAppService.CreateAsync(Acme.Ordering.OrderDto)");
         Assert.Contains("inherited from an ABP base class", inherited.Message, StringComparison.Ordinal);
         Assert.Contains("PolicyName", inherited.Remediation, StringComparison.Ordinal);
     }
@@ -137,13 +140,16 @@ public sealed class AbpRuleTests(AbpWorkspaceFixture fixture) : IClassFixture<Ab
     [Fact]
     public async Task Authorization_declarations_are_classified()
     {
-        var methods = (await BuildAsync(await PolicyAsync())).Abp!.ServiceMethods.ToDictionary(item => item.Service + "." + item.Method, item => item.Authorization);
+        var methods = (await BuildAsync(await PolicyAsync())).Abp!.ServiceMethods.ToDictionary(item => item.Service + "." + item.Method,
+            item => item.Authorization);
         Assert.Equal(AbpAuthorizationDeclaration.Authorize, methods["Acme.Ordering.OrderAppService.GetAsync(System.Guid)"]);
         Assert.Equal(AbpAuthorizationDeclaration.PermissionCheck, methods["Acme.Ordering.OrderAppService.PlaceAsync(System.Guid)"]);
         Assert.Equal(AbpAuthorizationDeclaration.AllowAnonymous, methods["Acme.Ordering.OrderAppService.IsOpenAsync()"]);
-        Assert.Equal(AbpAuthorizationDeclaration.PolicyName, methods["Acme.Ordering.OrderCrudAppService.GetListAsync(Volo.Abp.Application.Dtos.PagedAndSortedResultRequestDto)"]);
+        Assert.Equal(AbpAuthorizationDeclaration.PolicyName,
+            methods["Acme.Ordering.OrderCrudAppService.GetListAsync(Volo.Abp.Application.Dtos.PagedAndSortedResultRequestDto)"]);
         Assert.Equal(AbpAuthorizationDeclaration.PolicyName, methods["Acme.Ordering.OrderCrudAppService.UpdateAsync(System.Guid, Acme.Ordering.OrderDto)"]);
-        Assert.Equal(AbpAuthorizationDeclaration.Authorize, methods["Acme.Catalog.BookAppService.GetListAsync(Volo.Abp.Application.Dtos.PagedAndSortedResultRequestDto)"]);
+        Assert.Equal(AbpAuthorizationDeclaration.Authorize,
+            methods["Acme.Catalog.BookAppService.GetListAsync(Volo.Abp.Application.Dtos.PagedAndSortedResultRequestDto)"]);
         // A source base class in another project is bound with its own compilation, and overrides inherit [Authorize].
         Assert.Equal(AbpAuthorizationDeclaration.PermissionCheck, methods["Acme.BookStore.Web.StorefrontAppService.CountAsync()"]);
         Assert.Equal(AbpAuthorizationDeclaration.Authorize, methods["Acme.BookStore.Web.StorefrontAppService.DescribeAsync()"]);
@@ -192,7 +198,8 @@ public sealed class AbpRuleTests(AbpWorkspaceFixture fixture) : IClassFixture<Ab
         var policy = await PolicyAsync();
         var first = (await BuildAsync(policy)).Abp!;
         var second = (await BuildAsync(policy)).Abp!;
-        Assert.Equal(first.Modules.Select(item => item.Module + string.Join(",", item.DependsOn)), second.Modules.Select(item => item.Module + string.Join(",", item.DependsOn)));
+        Assert.Equal(first.Modules.Select(item => item.Module + string.Join(",", item.DependsOn)), second.Modules.Select(item => item.Module + string.Join(",",
+            item.DependsOn)));
         Assert.Equal(first.ServiceMethods, second.ServiceMethods);
         Assert.Equal(first.EntityExposures, second.EntityExposures);
         Assert.Equal(first.RepositoryUses, second.RepositoryUses);

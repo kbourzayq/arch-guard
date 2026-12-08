@@ -24,7 +24,8 @@ internal sealed class ArchitectureTools(WorkspaceFiles files, IOptions<Workspace
     [McpServerTool(Name = "list_rules", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(RulesResponse))]
     [Description(
-        "List canonical rules, configured severities, selection and solution-engine availability from the CLI YAML policy. Policy-only context; no build execution. Payload limit: 65536 UTF-8 bytes.")]
+        "List canonical rules, configured severities, selection and solution-engine availability from the CLI YAML policy. Policy-only context; no build " +
+            "execution. Payload limit: 65536 UTF-8 bytes.")]
     public async Task<CallToolResult> ListRulesAsync(
         [Description(
             "YAML policy path relative to Workspace:Root (or absolute inside it), at most 4096 characters and 262144 file bytes.")]
@@ -34,7 +35,8 @@ internal sealed class ArchitectureTools(WorkspaceFiles files, IOptions<Workspace
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (ruleId is not null && RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).All(rule => rule.Id != ruleId))
+        if (ruleId is not null && RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All)
+            .All(rule => rule.Id != ruleId))
         {
             throw new McpException("Unknown ruleId. Use a canonical case-sensitive ID: AG001–AG006, ASP001–ASP005, EF001–EF003 or ABP001–ABP005.");
         }
@@ -49,13 +51,16 @@ internal sealed class ArchitectureTools(WorkspaceFiles files, IOptions<Workspace
     [McpServerTool(Name = "get_architecture", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(ArchitectureResponse))]
     [Description(
-        "Resolve modules, public contracts, layers, project ownership and policy constraints using the CLI policy and workspace services. Requires operator Workspace:Trusted for builds. Inspect status/issues before using partial context. Payload limit: 65536 UTF-8 bytes; filter by module/layer as needed.")]
+        "Resolve modules, public contracts, layers, project ownership and policy constraints using the CLI policy and workspace services. Requires operator " +
+            "Workspace:Trusted for builds. Inspect status/issues before using partial context. Payload limit: 65536 UTF-8 bytes; filter by module/layer as " +
+            "needed.")]
     public async Task<CallToolResult> GetArchitectureAsync(
         [Description(
             "Solution or C# project path relative to Workspace:Root (or absolute inside it), at most 4096 characters.")]
         string inputPath,
         [Description(
-            "YAML policy path relative to Workspace:Root (or absolute inside it), at most 4096 characters and 262144 file bytes. Its directory must contain the input and projects.")]
+            "YAML policy path relative to Workspace:Root (or absolute inside it), at most 4096 characters and 262144 file bytes. Its directory must contain " +
+                "the input and projects.")]
         string policyPath,
         [Description("Optional exact case-sensitive module ID, at most 128 characters.")]
         string? module = null,
@@ -154,7 +159,8 @@ internal sealed class ArchitectureTools(WorkspaceFiles files, IOptions<Workspace
     internal static RuleContext[] Rules(ArchitecturePolicy policy)
     {
         var available = SolutionRules.All.Select(rule => rule.Descriptor.Id).ToHashSet(StringComparer.Ordinal);
-        return RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).Select(rule => new RuleContext(rule.Id, rule.Title, rule.DocumentationUrl.AbsoluteUri,
+        return RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).Select(rule
+            => new RuleContext(rule.Id, rule.Title, rule.DocumentationUrl.AbsoluteUri,
             policy.SeverityPolicy.RuleSeverities.ContainsKey(rule.Id),
             policy.SeverityPolicy.RuleSeverities.TryGetValue(rule.Id, out var severity)
                 ? severity.ToString().ToLowerInvariant()

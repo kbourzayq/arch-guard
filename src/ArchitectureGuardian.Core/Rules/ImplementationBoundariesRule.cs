@@ -69,9 +69,11 @@ public sealed class ImplementationBoundariesRule : IArchitectureRule<DependencyB
 
             var evidence = facts.OrderBy(fact => fact.CanonicalKey, StringComparer.Ordinal).ToArray();
             violations.Add(new(Descriptor,
-                $"Module '{source.ModuleId}' must not access implementation of module '{target.ModuleId}': project '{use.Source}' uses '{use.Symbol}' from '{use.Target}'.",
+                $"Module '{source.ModuleId}' must not access implementation of module '{target.ModuleId}': project '{use.Source}' uses '{use.Symbol}' from " +
+                    $"'{use.Target}'.",
                 new(module: source.ModuleId, symbol: use.Symbol), evidence,
-                $"Use a declared public contract of module '{target.ModuleId}' or move the interaction inside that module. C# public accessibility and module permissions do not expose implementation as a contract.",
+                $"Use a declared public contract of module '{target.ModuleId}' or move the interaction inside that module. C# public accessibility and " +
+                    $"module permissions do not expose implementation as a contract.",
                 evidence.FirstOrDefault(fact => fact.Location is not null)?.Location,
                 new ViolationContext([new("project", use.Source), new("project", use.Target), new("symbol", use.Symbol)],
                     [new("modules." + target.ModuleId, "contracts",

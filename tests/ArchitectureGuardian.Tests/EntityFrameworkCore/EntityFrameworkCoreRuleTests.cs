@@ -72,11 +72,13 @@ public sealed class EntityFrameworkCoreRuleTests(EfCoreWorkspaceFixture fixture)
     {
         var violations = await EvaluateAsync(await BuildAsync(), "EF002");
         // The host's registration callback uses a context outside the persistence layers; its options configuration does not count.
-        Assert.Equal(["Host.Composition", "Orders.Application.LeakyOrderQuery"], violations.Select(item => item.Target.Symbol!).Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal(["Host.Composition", "Orders.Application.LeakyOrderQuery"],
+            violations.Select(item => item.Target.Symbol!).Distinct().Order(StringComparer.Ordinal));
         Assert.Equal(["Billing.Infrastructure.BillingDbContext"], violations.Where(item => item.Target.Symbol == "Host.Composition")
             .Select(item => item.Context!.DependencyPath[1].Identity));
         Assert.All(violations, item => Assert.Equal(ViolationClassification.Proven, item.Classification));
-        Assert.Contains(violations, item => item.Message.Contains("Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions", StringComparison.Ordinal));
+        Assert.Contains(violations, item => item.Message.Contains("Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions",
+            StringComparison.Ordinal));
     }
 
     /// <summary>EF003 scopes IgnoreQueryFilters as potential policy evidence and proves other forbidden APIs, wherever EF Core declares them.</summary>

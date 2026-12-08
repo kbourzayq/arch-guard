@@ -53,7 +53,8 @@ public sealed class JsonBaselineStore
                 // Version-one files keep matching by their original digest until an explicit update rewrites them.
                 if (!StringComparer.Ordinal.Equals(legacy ? entry.LegacyFingerprint : entry.Fingerprint, item.Fingerprint))
                 {
-                    throw new InvalidDataException("Baseline fingerprint does not match its rule, target and context. Run an explicit baseline update to regenerate it.");
+                    throw new InvalidDataException("Baseline fingerprint does not match its rule, target and context. Run an explicit baseline update to " +
+                        "regenerate it.");
                 }
 
                 return entry;
@@ -84,7 +85,8 @@ public sealed class JsonBaselineStore
         var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         var document = new BaselineDocument(BaselineSnapshot.SchemaVersion, baseline.Entries.Select(entry => new EntryDocument(
             entry.Fingerprint, entry.RuleId, entry.Target.Module, entry.Target.Symbol, entry.DependencyPath.ToArray(),
-            entry.Constraints.Select(constraint => new ConstraintDocument(constraint.Scope, constraint.Setting, constraint.Values.ToArray(), constraint.Entry)).ToArray(),
+            entry.Constraints.Select(constraint => new ConstraintDocument(constraint.Scope, constraint.Setting, constraint.Values.ToArray(),
+                constraint.Entry)).ToArray(),
             entry.SnapshotId)).ToArray());
         try
         {

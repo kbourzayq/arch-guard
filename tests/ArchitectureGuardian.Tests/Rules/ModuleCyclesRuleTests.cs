@@ -70,7 +70,8 @@ public sealed class ModuleCyclesRuleTests
         var mixed = new DependencyGraph(context.Graph!.Nodes,
             context.Graph.Edges.Concat(Context(facts.Reverse(), DependencyKind.Type).Graph!.Edges)).Aggregate(context.Repository!);
         var direct = await new ModuleCyclesRule().EvaluateAsync(context, TestContext.Current.CancellationToken);
-        var aggregated = await new ModuleCyclesRule().EvaluateAsync(new(context.Repository, mixed, AnalysisStatus.Completed), TestContext.Current.CancellationToken);
+        var aggregated = await new ModuleCyclesRule().EvaluateAsync(new(context.Repository, mixed, AnalysisStatus.Completed),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(2, direct.Violations.Count);
         Assert.Equal(direct.Violations.Select(item => item.Id), aggregated.Violations.Select(item => item.Id));
@@ -101,7 +102,8 @@ public sealed class ModuleCyclesRuleTests
         var context = Context(facts.Concat(facts), kind);
         var graph = new DependencyGraph(context.Graph!.Nodes, context.Graph.Edges.Concat(Context(facts).Graph!.Edges))
             .Aggregate(context.Repository!);
-        var finding = Assert.Single((await new ModuleCyclesRule().EvaluateAsync(new(context.Repository, graph, AnalysisStatus.Completed), TestContext.Current.CancellationToken)).Violations);
+        var finding = Assert.Single((await new ModuleCyclesRule().EvaluateAsync(new(context.Repository, graph, AnalysisStatus.Completed),
+            TestContext.Current.CancellationToken)).Violations);
         var direct = Assert.Single((await new ModuleCyclesRule().EvaluateAsync(Context(facts), TestContext.Current.CancellationToken)).Violations);
 
         Assert.Equal(direct.Id, finding.Id);
@@ -169,7 +171,8 @@ public sealed class ModuleCyclesRuleTests
     {
         var complete = Context(Facts("A>B;B>A"));
         var issue = new AnalysisIssue("partial-graph", "Extraction did not complete.");
-        var result = await new ModuleCyclesRule().EvaluateAsync(new(complete.Repository, complete.Graph, status, [issue]), TestContext.Current.CancellationToken);
+        var result = await new ModuleCyclesRule().EvaluateAsync(new(complete.Repository, complete.Graph, status, [issue]),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(status, result.Status);
         Assert.Equal(issue, Assert.Single(result.Issues));
@@ -206,7 +209,8 @@ public sealed class ModuleCyclesRuleTests
         var selected = policy.SelectRules<DependencyBuildResult>([new ModuleCyclesRule(), new ModuleDependenciesRule()]);
         Assert.Equal("AG003", Assert.Single(selected).Descriptor.Id);
         var service = new AnalysisService<DependencyBuildResult>(selected);
-        var result = await service.AnalyzeAsync(new(context, new(new Dictionary<string, DiagnosticSeverity> { ["AG003"] = severity })), TestContext.Current.CancellationToken);
+        var result = await service.AnalyzeAsync(new(context, new(new Dictionary<string, DiagnosticSeverity> { ["AG003"] = severity })),
+            TestContext.Current.CancellationToken);
         var finding = Assert.Single((await new ModuleCyclesRule().EvaluateAsync(context, TestContext.Current.CancellationToken)).Violations);
         var diagnostic = Assert.Single(result.Diagnostics);
 
@@ -215,7 +219,8 @@ public sealed class ModuleCyclesRuleTests
         Assert.Equal(severity < DiagnosticSeverity.Error, policy.Gate.Passes(result));
         var otherPolicy = new ArchitecturePolicy(policy.Modules, policy.Layers,
             new Dictionary<string, DiagnosticSeverity> { ["AG001"] = DiagnosticSeverity.Error });
-        Assert.IsType<ModuleDependenciesRule>(Assert.Single(otherPolicy.SelectRules<DependencyBuildResult>([new ModuleCyclesRule(), new ModuleDependenciesRule()])));
+        Assert.IsType<ModuleDependenciesRule>(Assert.Single(otherPolicy.SelectRules<DependencyBuildResult>([new ModuleCyclesRule(),
+            new ModuleDependenciesRule()])));
     }
 
     /// <summary>Large cycles use iterative graph and path traversal.</summary>
@@ -252,7 +257,8 @@ public sealed class ModuleCyclesRuleTests
 
     private static DependencyEvidence[] Facts(string pairs) => pairs.Split(';', StringSplitOptions.RemoveEmptyEntries)
         .Select(pair => pair.Split('>')).Select(pair => new DependencyEvidence($"{pair[0]}/Implementation.csproj", $"{pair[1]}/Contracts.csproj",
-            new($"Project '{pair[0]}/Implementation.csproj' references '{pair[1]}/Contracts.csproj'."), projectReference: $"{pair[1]}/Contracts.csproj")).ToArray();
+            new($"Project '{pair[0]}/Implementation.csproj' references '{pair[1]}/Contracts.csproj'."),
+                projectReference: $"{pair[1]}/Contracts.csproj")).ToArray();
 
     private static DependencyBuildResult Context(IEnumerable<DependencyEvidence> evidence, DependencyKind kind = DependencyKind.Project,
         bool contractsOnly = true, bool allowDependencies = true)
@@ -272,7 +278,8 @@ public sealed class ModuleCyclesRuleTests
         var edges = facts.Select(item => new DependencyEdge(Node(item.SourceProject), Node(item.TargetProject ?? "external"), [item]));
         return new(repository, new DependencyGraph([], edges), AnalysisStatus.Completed);
 
-        DependencyNode Node(string path) => new(kind, kind == DependencyKind.Module ? path.Split('/')[0] : path, kind == DependencyKind.Module ? path.Split('/')[0] : path,
+        DependencyNode Node(string path) => new(kind, kind == DependencyKind.Module ? path.Split('/')[0] : path,
+            kind == DependencyKind.Module ? path.Split('/')[0] : path,
             kind is DependencyKind.Module or DependencyKind.Layer || path == "external" ? null : path);
     }
 }

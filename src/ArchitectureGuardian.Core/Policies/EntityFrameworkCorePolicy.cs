@@ -21,7 +21,8 @@ public sealed class EntityFrameworkCorePolicy
         ForbiddenApis = PolicyData.Strings(forbiddenApis ?? []);
         if (ForbiddenApis.Any(name => !IsIdentifier(name)))
         {
-            throw new ArgumentException("forbiddenApis requires EF Core method names such as IgnoreQueryFilters; type names, signatures and wildcards are unsupported.");
+            throw new ArgumentException("forbiddenApis requires EF Core method names such as IgnoreQueryFilters; type names, signatures and wildcards are " +
+                "unsupported.");
         }
     }
 

@@ -153,7 +153,8 @@ internal sealed class ConsoleRenderer(TextWriter output, TextWriter error)
             output.WriteLine($"  Allowed dependencies: {Permissions(definition.AllowedDependencies)}");
         }
 
-        output.WriteLine("Constraints: cross-boundary dependencies require direct permission; same-module/same-layer dependencies are allowed by their respective checks.");
+        output.WriteLine("Constraints: cross-boundary dependencies require direct permission; same-module/same-layer dependencies are allowed by their " +
+            "respective checks.");
         foreach (var rule in repository.Policy.SeverityPolicy.RuleSeverities.OrderBy(item => item.Key, StringComparer.Ordinal))
         {
             output.WriteLine($"Rule {rule.Key}: {rule.Value.ToString().ToLowerInvariant()}");

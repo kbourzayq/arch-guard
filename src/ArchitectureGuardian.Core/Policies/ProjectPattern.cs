@@ -88,7 +88,8 @@ public sealed class ProjectPattern
                 || segment.IndexOf("**", StringComparison.Ordinal) >= 0 && segment != "**")
             || !allowWildcards && path.IndexOfAny(['*', '?']) >= 0)
         {
-            throw new ArgumentException($"Invalid relative project {(allowWildcards ? "selector" : "identity")} '{path}'. Use / separators, *, ?, or a whole ** segment; rooted, dot and parent paths are unsupported.");
+            throw new ArgumentException($"Invalid relative project {(allowWildcards ? "selector" : "identity")} '{path}'. Use / separators, *, ?, or a whole " +
+                $"** segment; rooted, dot and parent paths are unsupported.");
         }
     }
 }

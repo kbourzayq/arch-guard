@@ -19,6 +19,7 @@ public sealed class ControllerPersistenceRule : IArchitectureRule<DependencyBuil
     /// <exception cref="OperationCanceledException">Cancellation interrupts evaluation.</exception>
     public Task<RuleEvaluationResult> EvaluateAsync(DependencyBuildResult context, CancellationToken cancellationToken = default)
         => AspNetCoreEvaluation.Run(context, Descriptor, (repository, facts, violations, issues) =>
-            PersistenceFindings.Add(Descriptor, [AspNetCoreEndpointKind.Controller, AspNetCoreEndpointKind.ControllerAction], "controller", repository, facts, violations, issues, cancellationToken),
+            PersistenceFindings.Add(Descriptor, [AspNetCoreEndpointKind.Controller, AspNetCoreEndpointKind.ControllerAction], "controller", repository, facts,
+                violations, issues, cancellationToken),
             cancellationToken);
 }

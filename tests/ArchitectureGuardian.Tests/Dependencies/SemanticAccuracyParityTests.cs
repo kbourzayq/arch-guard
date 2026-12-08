@@ -39,7 +39,8 @@ public sealed class SemanticAccuracyParityTests(SemanticWorkspaceFixture fixture
     {
         var root = Path.Combine(fixture.Root, "SemanticParity");
         using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(
-            Path.Combine(root, "SemanticParity.slnx"), isTrusted: true, configuration: configuration, targetFramework: framework), TestContext.Current.CancellationToken);
+            Path.Combine(root, "SemanticParity.slnx"), isTrusted: true, configuration: configuration, targetFramework: framework),
+                TestContext.Current.CancellationToken);
         Complete(workspace.Status, workspace.Issues);
         var policy = await new YamlPolicyLoader().LoadAsync(Path.Combine(root, "architecture.guardian.yaml"), TestContext.Current.CancellationToken);
         var context = await new DependencyGraphBuilder().BuildAsync(workspace, root, policy, TestContext.Current.CancellationToken);
@@ -77,7 +78,8 @@ public sealed class SemanticAccuracyParityTests(SemanticWorkspaceFixture fixture
         // This project has a forbidden reference but no semantic use of its target.
         Assert.All(results.Take(2), result =>
         {
-            var unused = Assert.Single(result.Violations, violation => violation.Message.Contains("Orders.Unused/Orders.Unused.csproj", StringComparison.Ordinal));
+            var unused = Assert.Single(result.Violations, violation => violation.Message.Contains("Orders.Unused/Orders.Unused.csproj",
+                StringComparison.Ordinal));
             Assert.All(unused.Evidence, fact => Assert.Null(fact.Location));
             Assert.Null(unused.Location);
         });
@@ -93,7 +95,8 @@ public sealed class SemanticAccuracyParityTests(SemanticWorkspaceFixture fixture
     public async Task Unselected_framework_preserves_incomplete_coverage()
     {
         var root = Path.Combine(fixture.Root, "SemanticParity");
-        using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(root, "Orders/Orders.csproj"), isTrusted: true), TestContext.Current.CancellationToken);
+        using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(root, "Orders/Orders.csproj"), isTrusted: true),
+            TestContext.Current.CancellationToken);
         Assert.Equal(AnalysisStatus.Incomplete, workspace.Status);
         Assert.Contains(workspace.Issues, issue => issue.Code == "framework-required");
         var policy = await new YamlPolicyLoader().LoadAsync(Path.Combine(root, "architecture.guardian.yaml"), TestContext.Current.CancellationToken);
@@ -119,7 +122,8 @@ public sealed class SemanticAccuracyParityTests(SemanticWorkspaceFixture fixture
         EqualSets(["AG005", "AG006"], result.Diagnostics.Select(item => item.RuleId));
         Assert.DoesNotContain(result.Diagnostics, item => item.Target.Symbol?.Contains("Unavailable", StringComparison.Ordinal) == true);
         var compilation = (await Assert.Single(workspace.Solution!.Projects).GetCompilationAsync(TestContext.Current.CancellationToken))!;
-        Assert.Contains(compilation.GetDiagnostics(TestContext.Current.CancellationToken), diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+        Assert.Contains(compilation.GetDiagnostics(TestContext.Current.CancellationToken),
+            diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
         var compiler = await AnalyzeAsync(workspace.Solution!, FrameworkSnapshot("PartialReference"));
         EqualSets(["AG005", "AG006"], compiler.Select(item => item.Id));
         Assert.DoesNotContain(compiler, item => item.GetMessage().Contains("Unavailable", StringComparison.Ordinal));

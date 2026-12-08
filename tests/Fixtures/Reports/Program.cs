@@ -22,13 +22,15 @@ internal static class Program
         var scenarios = new (string Name, AnalysisResult Analysis, bool? Gate, bool Compared)[]
         {
             ("clean", new(AnalysisStatus.Completed), true, false),
-            ("findings", new(AnalysisStatus.Completed, [Finding("Info", DiagnosticSeverity.Info), Finding("Warning", DiagnosticSeverity.Warning)]), true, false),
+            ("findings", new(AnalysisStatus.Completed, [Finding("Info", DiagnosticSeverity.Info), Finding("Warning", DiagnosticSeverity.Warning)]), true,
+                false),
             ("gate-failed", new(AnalysisStatus.Completed, [added]), false, false),
             ("accepted", new(AnalysisStatus.Completed, [existing]), true, true),
             ("baseline", new(AnalysisStatus.Completed, [existing, added]), false, true),
             ("resolved", new(AnalysisStatus.Completed), true, true),
             ("reference", new(AnalysisStatus.Completed, [Finding("Reference", DiagnosticSeverity.Error, located: false)]), false, false),
-            ("incomplete", new(AnalysisStatus.Incomplete, [existing, added], [new("missing-context", "Fixture coverage unavailable", "AG001", new("App/Issue.cs", 1, 1))]), null, true),
+            ("incomplete", new(AnalysisStatus.Incomplete, [existing, added], [new("missing-context", "Fixture coverage unavailable", "AG001",
+                new("App/Issue.cs", 1, 1))]), null, true),
             ("failed", new(AnalysisStatus.Failed, [existing], [new("fixture-failure", "Fixture analysis failed")]), null, true),
             ("cancelled", new(AnalysisStatus.Cancelled, [existing]), null, true),
         };

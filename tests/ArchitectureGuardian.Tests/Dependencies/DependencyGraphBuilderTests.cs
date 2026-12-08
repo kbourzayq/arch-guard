@@ -83,9 +83,12 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
         try
         {
             var xml = XDocument.Parse(original);
-            xml.Root!.Add(new XElement("ItemGroup", new XElement("ProjectReference", new XAttribute("Include", "../../Billing/Billing.Infrastructure/Billing.Infrastructure.csproj"))));
+            xml.Root!.Add(new XElement("ItemGroup", new XElement("ProjectReference", new XAttribute("Include",
+                "../../Billing/Billing.Infrastructure/Billing.Infrastructure.csproj"))));
             await File.WriteAllTextAsync(projectPath, xml.ToString(), TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(sourcePath, "namespace Orders.Application; public class Forbidden { public Billing.Infrastructure.VisibleStore Create() => new(); }", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(sourcePath,
+                "namespace Orders.Application; public class Forbidden { public Billing.Infrastructure.VisibleStore Create() => new(); }",
+                TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(targetPath, "namespace Billing.Infrastructure; public class VisibleStore;", TestContext.Current.CancellationToken);
             await fixture.RestoreAsync(Path.Combine(root, "ModularMonolith.slnx"));
             var result = await BuildAsync();
@@ -96,7 +99,8 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
             Assert.Contains(module.Evidence, evidence => evidence.SourceProject == Orders && evidence.TargetProject == Infrastructure
                 && evidence.ProjectReference == Infrastructure);
             Assert.Contains(module.Evidence, evidence => evidence.SourceProject == Orders && evidence.TargetProject == Infrastructure
-                && evidence.SourceSymbol?.Contains("Forbidden", StringComparison.Ordinal) == true && evidence.Fact.Location!.Path.EndsWith("Forbidden.cs", StringComparison.Ordinal));
+                && evidence.SourceSymbol?.Contains("Forbidden", StringComparison.Ordinal) == true && evidence.Fact.Location!.Path.EndsWith("Forbidden.cs",
+                    StringComparison.Ordinal));
             var evaluation = await EvaluateDependenciesAsync(result, "AG001");
             Assert.True(evaluation.IsComplete);
             // The SDK also exposes implementation references transitively to the compilation.
@@ -214,10 +218,12 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
                 Assert.Contains(edges, edge => edge.Target.Name == "Billing.Domain." + target);
             }
 
-            var cycle = Assert.Single(result.Graph.FindCycles(DependencyKind.Type, TestContext.Current.CancellationToken), component => component.Any(node => node.Name == "Billing.Application.CycleA"));
+            var cycle = Assert.Single(result.Graph.FindCycles(DependencyKind.Type, TestContext.Current.CancellationToken),
+                component => component.Any(node => node.Name == "Billing.Application.CycleA"));
             Assert.Equal(new[] { "Billing.Application.CycleA", "Billing.Application.CycleB" }, cycle.Select(node => node.Name).Order(StringComparer.Ordinal));
             Assert.Contains(result.Graph.Edges, edge => edge.Kind == DependencyKind.Layer && edge.Source.Name == "Application"
-                && edge.Target.Name == "Domain" && edge.Evidence.Any(evidence => evidence.Fact.Location?.Path.EndsWith("Semantics.cs", StringComparison.Ordinal) == true));
+                && edge.Target.Name == "Domain" && edge.Evidence.Any(evidence => evidence.Fact.Location?.Path.EndsWith("Semantics.cs",
+                    StringComparison.Ordinal) == true));
             Assert.Contains(result.Graph.Edges, edge => edge.Kind == DependencyKind.Type
                 && edge.Source.Name == "Billing.Application.LocalHelper" && edge.Target.Name == "Billing.Domain.Base");
             Assert.Contains(result.Graph.Edges, edge => edge.Kind == DependencyKind.Type
@@ -288,7 +294,8 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
                 TestContext.Current.CancellationToken);
             var result = await BuildAsync();
             Assert.Equal(AnalysisStatus.Incomplete, result.Status);
-            Assert.Contains(result.Issues, issue => issue.Code == "dependency-type-unresolved" && issue.Message.Contains("MissingType", StringComparison.Ordinal));
+            Assert.Contains(result.Issues, issue => issue.Code == "dependency-type-unresolved" && issue.Message.Contains("MissingType",
+                StringComparison.Ordinal));
         }
         finally { File.Delete(sourcePath); }
     }
@@ -434,7 +441,8 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
               <ItemGroup><ProjectReference Include="../ModularMonolith/src/Billing/Billing.Contracts/Billing.Contracts.csproj" /></ItemGroup>
             </Project>
             """, TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(root, "Program.cs"), "Billing.Contracts.IInvoice? invoice = null; System.Console.WriteLine(invoice?.Total);", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(root, "Program.cs"), "Billing.Contracts.IInvoice? invoice = null; System.Console.WriteLine(invoice?.Total);",
+            TestContext.Current.CancellationToken);
         await fixture.RestoreAsync(projectPath);
         var policy = new ArchitecturePolicy([new("All", ["**/*.csproj"])], [new("All", ["**/*.csproj"])],
             new Dictionary<string, DiagnosticSeverity> { ["AG001"] = DiagnosticSeverity.Error });
@@ -468,14 +476,16 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
                     await fixture.RestoreAsync(projectPath);
                 }
 
-                using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(projectPath, true, configuration), TestContext.Current.CancellationToken);
+                using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(projectPath, true, configuration),
+                    TestContext.Current.CancellationToken);
                 var result = await new DependencyGraphBuilder().BuildAsync(workspace, fixture.Root, policy, TestContext.Current.CancellationToken);
                 Complete(result);
                 var uses = result.Graph!.Edges.Where(edge => edge.Kind == DependencyKind.Type
                     && edge.Source.Name == "Generated.LocalHelper" && edge.Target.Name == "System.Text.StringBuilder").ToArray();
                 Assert.Equal(3, uses.Length);
                 Assert.Equal(3, uses.Select(edge => edge.Source.Id).Distinct().Count());
-                Assert.All(uses.SelectMany(edge => edge.Evidence), evidence => Assert.StartsWith("generated/GeneratorConsumer/GeneratorConsumer.csproj/", evidence.Fact.Location!.Path));
+                Assert.All(uses.SelectMany(edge => edge.Evidence), evidence => Assert.StartsWith("generated/GeneratorConsumer/GeneratorConsumer.csproj/",
+                    evidence.Fact.Location!.Path));
                 // SDK-generated assembly attributes are configuration-specific compilation inputs.
                 // Source-generator evidence must be stable independently of those authored-tree changes.
                 var snapshot = Snapshot(new DependencyGraph([], uses));
@@ -508,11 +518,14 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
         var sourcePath = Path.Combine(root, "src/Orders/Orders.Application/Broken.cs");
         try
         {
-            await File.WriteAllTextAsync(sourcePath, "namespace Orders.Application; public class Broken { public Missing.Type? Value; public void Run(dynamic value) { value.Execute(); } }", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(sourcePath,
+                "namespace Orders.Application; public class Broken { public Missing.Type? Value; public void Run(dynamic value) { value.Execute(); } }",
+                TestContext.Current.CancellationToken);
             var result = await BuildAsync();
             Assert.Equal(AnalysisStatus.Incomplete, result.Status);
             Assert.NotNull(result.Graph);
-            Assert.Contains(result.Issues, issue => issue.Code == "dependency-semantic-error" && issue.Location?.Path.EndsWith("Broken.cs", StringComparison.Ordinal) == true);
+            Assert.Contains(result.Issues, issue => issue.Code == "dependency-semantic-error" && issue.Location?.Path.EndsWith("Broken.cs",
+                StringComparison.Ordinal) == true);
             Assert.Contains(result.Issues, issue => issue.Code == "dependency-dynamic-unresolved");
             Assert.Contains(result.Issues, issue => issue.Code == "dependency-type-unresolved");
             Assert.Contains(result.Graph.Edges, edge => edge.Kind == DependencyKind.Project);
@@ -523,7 +536,8 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
         }
 
         var policy = await new YamlPolicyLoader().LoadAsync(Path.Combine(root, "architecture.guardian.yaml"), TestContext.Current.CancellationToken);
-        using var unavailable = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(root, "ModularMonolith.slnx")), TestContext.Current.CancellationToken);
+        using var unavailable = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(root, "ModularMonolith.slnx")),
+            TestContext.Current.CancellationToken);
         var missing = await new DependencyGraphBuilder().BuildAsync(unavailable, root, policy, TestContext.Current.CancellationToken);
         Assert.Equal(AnalysisStatus.Incomplete, missing.Status);
         Assert.Null(missing.Graph);
@@ -618,7 +632,9 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
             xml.Root!.Add(new XElement("ItemGroup", new XElement("ProjectReference",
                 new XAttribute("Include", "../../Orders/Orders.Application/Orders.Application.csproj"))));
             await File.WriteAllTextAsync(projectPath, xml.ToString(), TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(sourcePath, "namespace Billing.Application; public class OrderUse { public Orders.Application.SubmitOrder? Value { get; set; } }", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(sourcePath,
+                "namespace Billing.Application; public class OrderUse { public Orders.Application.SubmitOrder? Value { get; set; } }",
+                TestContext.Current.CancellationToken);
             await fixture.RestoreAsync(Path.Combine(root, "ModularMonolith.slnx"));
             var context = await BuildAsync();
             Complete(context);
@@ -660,11 +676,13 @@ public sealed class DependencyGraphBuilderTests(WorkspaceFixture fixture) : ICla
         var policy = context.Repository!.Policy;
         var selection = new ArchitecturePolicy(policy.Modules, policy.Layers,
             new Dictionary<string, DiagnosticSeverity> { [ruleId] = policy.SeverityPolicy.GetSeverity(ruleId) });
-        var rules = selection.SelectRules<DependencyBuildResult>([new ModuleDependenciesRule(), new LayerDependenciesRule(), new ModuleCyclesRule(), new ImplementationBoundariesRule()]);
+        var rules = selection.SelectRules<DependencyBuildResult>([new ModuleDependenciesRule(), new LayerDependenciesRule(), new ModuleCyclesRule(),
+            new ImplementationBoundariesRule()]);
         return new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, selection.SeverityPolicy));
     }
 
     private static string[] Snapshot(DependencyGraph graph) => [.. graph.Nodes.Select(node => node.Id),
         .. graph.Edges.SelectMany(edge => new[] { edge.Id }.Concat(edge.Evidence.Select(evidence =>
-            $"{evidence.SourceProject}|{evidence.TargetProject}|{evidence.SourceSymbol}|{evidence.TargetSymbol}|{evidence.ProjectReference}|{evidence.Fact}")))];
+            $"{evidence.SourceProject}|{evidence.TargetProject}|{evidence.SourceSymbol}|{evidence.TargetSymbol}|"
+            + $"{evidence.ProjectReference}|{evidence.Fact}")))];
 }

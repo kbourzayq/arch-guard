@@ -47,10 +47,12 @@ public sealed class ModuleDependencyDeclarationsRule : IArchitectureRule<Depende
                 var user = string.Join(", ", declaring.Select(item => item.Module));
                 var missing = referenced.Select(item => item.Module).ToArray();
                 var names = string.Join("' or '", missing);
-                var violation = $"Module '{user}' in project '{reference.Project}' references project '{reference.ReferencedProject}' but does not depend on '{names}'.";
+                var violation = $"Module '{user}' in project '{reference.Project}' references project '{reference.ReferencedProject}' but does not depend on " +
+                    $"'{names}'.";
                 violations.Add(AbpEvaluation.Violation(Descriptor, source.ModuleId, reference.Project, user,
                     $"{violation} ABP will not configure or initialize that module for this one, so its services and options can be missing at runtime.",
-                    $"Add [DependsOn(typeof({missing[0].Split('.')[^1]}))] to '{declaring[0].Module.Split('.')[^1]}', or remove the project reference if it is unused.",
+                    $"Add [DependsOn(typeof({missing[0].Split('.')[^1]}))] to '{declaring[0].Module.Split('.')[^1]}', or remove the project reference if it " +
+                        $"is unused.",
                     declaring.Select(item => new DiagnosticEvidence($"Module '{item.Module}' does not reach '{names}' through [DependsOn].", item.Location)),
                     ViolationClassification.Proven, "dependsOn", missing, string.Join(", ", missing)));
             }

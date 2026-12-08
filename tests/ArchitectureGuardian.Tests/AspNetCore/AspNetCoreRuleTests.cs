@@ -69,12 +69,14 @@ public sealed class AspNetCoreRuleTests(AspNetCoreWorkspaceFixture fixture) : IC
     {
         var violations = await EvaluateAsync(await BuildAsync(), "ASP002");
         var byClass = violations.ToLookup(item => item.Classification);
-        Assert.Equal(["GET /fake", "GET /fakens", "GET /open", "Web.DerivedController.Inherited()", "Web.DerivedController.Replaced()", "Web.OpenController.Get()"], byClass[ViolationClassification.Proven].Select(item => item.Target.Symbol!).Order(StringComparer.Ordinal));
+        Assert.Equal(["GET /fake", "GET /fakens", "GET /open", "Web.DerivedController.Inherited()", "Web.DerivedController.Replaced()",
+            "Web.OpenController.Get()"], byClass[ViolationClassification.Proven].Select(item => item.Target.Symbol!).Order(StringComparer.Ordinal));
         Assert.Equal(["GET /e"], byClass[ViolationClassification.RuntimeValidationRequired].Select(item => item.Target.Symbol!));
         Assert.Empty(byClass[ViolationClassification.Potential]);
     }
 
-    /// <summary>ASP003 proves same-project captive dependencies, flags mixed lifetimes, other projects' registrations and factories, and accepts the rest.</summary>
+    /// <summary>ASP003 proves same-project captive dependencies, flags mixed lifetimes, other projects' registrations and factories, and accepts the
+    /// rest.</summary>
     [Fact]
     public async Task Lifetimes_classify_proven_potential_and_factory_registrations()
     {

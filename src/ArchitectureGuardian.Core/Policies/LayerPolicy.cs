@@ -15,7 +15,8 @@ public sealed class LayerPolicy
     /// <param name="forbiddenNamespaces">Namespace names including their descendants forbidden at semantic use sites, or null for none.</param>
     /// <param name="domainInfrastructure">Optional AG006 restrictions for this source layer, independent of its name.</param>
     /// <exception cref="ArgumentException">An identity or selector is invalid, or a collection contains null or duplicates.</exception>
-    public LayerPolicy(string id, IEnumerable<string> projects, IEnumerable<string>? allowedDependencies = null, IEnumerable<string>? forbiddenAssemblies = null,
+    public LayerPolicy(string id, IEnumerable<string> projects, IEnumerable<string>? allowedDependencies = null,
+        IEnumerable<string>? forbiddenAssemblies = null,
         IEnumerable<string>? forbiddenNamespaces = null, DomainInfrastructurePolicy? domainInfrastructure = null)
     {
         DomainInfrastructure = domainInfrastructure;

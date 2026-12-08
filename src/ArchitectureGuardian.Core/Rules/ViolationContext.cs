@@ -14,7 +14,8 @@ public sealed class ViolationContext
     {
         ArgumentNullException.ThrowIfNull(dependencyPath);
         var path = dependencyPath.ToArray();
-        if (path.Length < 2 || path.Any((ViolationPathNode? node) => node is null || string.IsNullOrWhiteSpace(node.Kind) || string.IsNullOrWhiteSpace(node.Identity)))
+        if (path.Length < 2 || path.Any((ViolationPathNode? node) => node is null || string.IsNullOrWhiteSpace(node.Kind)
+            || string.IsNullOrWhiteSpace(node.Identity)))
         {
             throw new ArgumentException("An observed path requires at least two nonempty endpoints.", nameof(dependencyPath));
         }

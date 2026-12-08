@@ -41,9 +41,11 @@ public sealed class TenantIsolationRule : IArchitectureRule<DependencyBuildResul
                 var violation = $"Type '{user}' in layer '{source.LayerId}' calls '{api}', which {effect}.";
                 violations.Add(AbpEvaluation.Violation(Descriptor, source.ModuleId, project, user,
                     $"{violation} This is policy evidence for review and does not prove that another tenant's data is exposed.",
-                    "Keep tenant isolation in effect, move the cross-tenant work into a layer listed in abp.tenantFilterBypassLayers, or confirm with tests that no other tenant's data reaches the caller.",
+                    "Keep tenant isolation in effect, move the cross-tenant work into a layer listed in abp.tenantFilterBypassLayers, or confirm with tests " +
+                        "that no other tenant's data reaches the caller.",
                     group.Select(item => new DiagnosticEvidence($"Type '{user}' calls '{item.Api}'.", item.Location)), ViolationClassification.Potential,
-                    "tenantFilterBypassLayers", layers, kind == AbpTenantBypassKind.DisableMultiTenantFilter ? "IDataFilter.Disable<IMultiTenant>" : "ICurrentTenant.Change(null)"));
+                    "tenantFilterBypassLayers", layers,
+                        kind == AbpTenantBypassKind.DisableMultiTenantFilter ? "IDataFilter.Disable<IMultiTenant>" : "ICurrentTenant.Change(null)"));
             }
         }, cancellationToken);
 }

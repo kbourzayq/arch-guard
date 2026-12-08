@@ -21,12 +21,15 @@ internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceO
     [McpServerTool(Name = "explain_violation", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(ExplanationResponse))]
     [Description(
-        "Explain exactly one canonical ruleId or diagnosticId. Rule mode reads policy only; diagnostic mode requires inputPath, reruns the CLI solution engine with operator build trust, and returns actual evidence, directed dependency path and violated policy. Unknown/stale IDs are errors after complete analysis; incomplete coverage remains explicit. No LLM. Payload limit: 65536 UTF-8 bytes.")]
+        "Explain exactly one canonical ruleId or diagnosticId. Rule mode reads policy only; diagnostic mode requires inputPath, reruns the CLI solution " +
+            "engine with operator build trust, and returns actual evidence, directed dependency path and violated policy. Unknown/stale IDs are errors after " +
+            "complete analysis; incomplete coverage remains explicit. No LLM. Payload limit: 65536 UTF-8 bytes.")]
     public async Task<CallToolResult> ExplainViolationAsync(
         [Description("YAML policy path inside Workspace:Root, at most 4096 characters and 262144 file bytes.")]
         string policyPath,
         [Description(
-            "Canonical case-sensitive rule ID AG001–AG006, ASP001–ASP005, EF001–EF003 or ABP001–ABP005. Mutually exclusive with diagnosticId; omit inputPath for rule guidance.")]
+            "Canonical case-sensitive rule ID AG001–AG006, ASP001–ASP005, EF001–EF003 or ABP001–ABP005. Mutually exclusive with diagnosticId; omit inputPath " +
+                "for rule guidance.")]
         string? ruleId = null,
         [Description(
             "Exact 64-character lowercase hexadecimal diagnostic ID from analyze_solution. Requires the same input/policy/build context.")]
@@ -46,7 +49,8 @@ internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceO
             throw new McpException("Supply exactly one of ruleId or diagnosticId.");
         }
 
-        if (ruleId is not null && RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).All(rule => rule.Id != ruleId))
+        if (ruleId is not null && RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All)
+            .All(rule => rule.Id != ruleId))
         {
             throw new McpException("Unknown ruleId. Use a canonical case-sensitive ID: AG001–AG006, ASP001–ASP005, EF001–EF003 or ABP001–ABP005.");
         }
@@ -117,7 +121,8 @@ internal sealed class ExplanationTools(WorkspaceFiles files, IOptions<WorkspaceO
         {
             remediation += context.PublicContracts.Count == 0
                 ? " The target module declares no public contracts in this policy."
-                : $" Configured public contracts to consider: {string.Join(", ", context.PublicContracts)}. Verify API suitability and independent module/layer permissions; no replacement symbol is inferred.";
+                : $" Configured public contracts to consider: {string.Join(", ", context.PublicContracts)}. Verify API suitability and independent " +
+                    $"module/layer permissions; no replacement symbol is inferred.";
         }
 
         return ToolResults.Create(new ExplanationResponse(1, result.Status.ToString().ToLowerInvariant(), "diagnostic",

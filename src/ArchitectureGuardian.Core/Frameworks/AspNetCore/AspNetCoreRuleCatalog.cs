@@ -21,7 +21,8 @@ public static class AspNetCoreRuleCatalog
     public static RuleDescriptor ApiPersistence { get; } = Create("ASP004", "Minimal API persistence access", "asp004-minimal-api-persistence-access");
 
     /// <summary>Gets ASP005, which checks that endpoints depend on application abstractions.</summary>
-    public static RuleDescriptor ApplicationAbstractions { get; } = Create("ASP005", "Application abstraction dependencies", "asp005-application-abstraction-dependencies");
+    public static RuleDescriptor ApplicationAbstractions { get; } = Create("ASP005", "Application abstraction dependencies",
+        "asp005-application-abstraction-dependencies");
 
     /// <summary>Gets the read-only ASP rule catalog in ASP001–ASP005 order.</summary>
     public static IReadOnlyList<RuleDescriptor> All { get; } = Array.AsReadOnly<RuleDescriptor>(
@@ -30,20 +31,34 @@ public static class AspNetCoreRuleCatalog
     /// <summary>Gets the supported static cases and runtime blind spots for each rule, in rule order.</summary>
     public static IReadOnlyList<AspNetCoreRuleSupport> Support { get; } = Array.AsReadOnly<AspNetCoreRuleSupport>([
         new("ASP001",
-            ["Controller types that derive from ControllerBase: constructor, field, property, parameter, return (including generic arguments such as Task<T>) and body uses of types from, or derived from, persistence namespaces."],
+            ["Controller types that derive from ControllerBase: constructor, field, property, parameter, return (including generic arguments such as " +
+                "Task<T>) and body uses of types from, or derived from, persistence namespaces."],
             ["Persistence reached only through a non-persistence abstraction is not followed.", "Types resolved with reflection or dynamic are not seen."]),
         new("ASP002",
-            ["[Authorize] and [AllowAnonymous] on a controller, its base classes or an action.", "RequireAuthorization and AllowAnonymous on a minimal API call chain, on a MapGroup chain, or on a local variable initialized with one."],
-            ["A fallback authorization policy or authorization middleware is not inspected.", "Route groups received as a parameter, field or return value are reported as runtime-validation requirements.", "The content of an authorization policy is not evaluated."]),
+            ["[Authorize] and [AllowAnonymous] on a controller, its base classes or an action.",
+                "RequireAuthorization and AllowAnonymous on a minimal API call chain, on a MapGroup chain, or on a local variable initialized with one."],
+            ["A fallback authorization policy or authorization middleware is not inspected.",
+                "Route groups received as a parameter, field or return value are reported as runtime-validation requirements.",
+                "The content of an authorization policy is not evaluated."]),
         new("ASP003",
-            ["AddSingleton, AddScoped, AddTransient and their TryAdd forms with generic type arguments or typeof arguments.", "AddDbContext and AddDbContextPool registered with the default scoped lifetime.", "A singleton that depends, directly or through transient services, on a scoped service."],
-            ["Factory registrations are reported as runtime-validation requirements for singletons.", "Separate containers are not distinguished; a capture that relies on a registration in another project is reported as potential.", "Assembly scanning, keyed services, conditional registration and registrations in other assemblies are not seen.", "More than one public constructor, or a service registered with several lifetimes, yields a potential finding.", "Enable ValidateScopes and ValidateOnBuild to confirm the container's behavior."]),
+            ["AddSingleton, AddScoped, AddTransient and their TryAdd forms with generic type arguments or typeof arguments.",
+                "AddDbContext and AddDbContextPool registered with the default scoped lifetime.",
+                "A singleton that depends, directly or through transient services, on a scoped service."],
+            ["Factory registrations are reported as runtime-validation requirements for singletons.",
+                "Separate containers are not distinguished; a capture that relies on a registration in another project is reported as potential.",
+                "Assembly scanning, keyed services, conditional registration and registrations in other assemblies are not seen.",
+                "More than one public constructor, or a service registered with several lifetimes, yields a potential finding.",
+                "Enable ValidateScopes and ValidateOnBuild to confirm the container's behavior."]),
         new("ASP004",
-            ["Map, MapGet, MapPost, MapPut, MapDelete, MapPatch and MapMethods handlers written as lambdas or method groups: parameters and body uses of persistence types."],
-            ["Handlers supplied through a variable of delegate type are not followed.", "Persistence reached only through a non-persistence abstraction is not followed."]),
+            ["Map, MapGet, MapPost, MapPut, MapDelete, MapPatch and MapMethods handlers written as lambdas or method groups: parameters and body uses of " +
+                "persistence types."],
+            ["Handlers supplied through a variable of delegate type are not followed.",
+                "Persistence reached only through a non-persistence abstraction is not followed."]),
         new("ASP005",
-            ["Types injected into controller constructors, [FromServices] parameters and [FromServices] minimal API parameters that are concrete classes declared in another source project."],
-            ["Which concrete type the container supplies for an abstraction is not evaluated.", "Unattributed minimal API class parameters are not treated as injected because binding is inferred at runtime."]),
+            ["Types injected into controller constructors, [FromServices] parameters and [FromServices] minimal API parameters that are concrete classes " +
+                "declared in another source project."],
+            ["Which concrete type the container supplies for an abstraction is not evaluated.",
+                "Unattributed minimal API class parameters are not treated as injected because binding is inferred at runtime."]),
     ]);
 
     private static RuleDescriptor Create(string id, string title, string anchor) => new(id, title, new Uri(Root + anchor));

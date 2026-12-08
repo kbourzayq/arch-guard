@@ -63,7 +63,8 @@ internal static class SnapshotProcess
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            throw new IOException($"{command} {string.Join(' ', start.ArgumentList)} exceeded the two-minute snapshot-operation deadline while waiting for {waitingFor}.");
+            throw new IOException($"{command} {string.Join(' ', start.ArgumentList)} exceeded the two-minute snapshot-operation deadline while waiting for " +
+                $"{waitingFor}.");
         }
 
         if (process.ExitCode != 0)

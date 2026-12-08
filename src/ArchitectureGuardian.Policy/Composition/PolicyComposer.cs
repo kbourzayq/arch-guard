@@ -76,7 +76,8 @@ internal sealed class PolicyComposer
         {
             var conflict = conflicts.OrderBy(pair => pair.Key).First();
             throw (fragment.ExtendsOrigin ?? fragment.Root).Error(
-                $"Packs '{conflict.Value.First.Label}' and '{conflict.Value.Second.Label}' set '{conflict.Key.Display}' to different values. Override '{conflict.Key.Display}' in {fragment.Root.Document} or exclude the declaration from one pack.");
+                $"Packs '{conflict.Value.First.Label}' and '{conflict.Value.Second.Label}' set '{conflict.Key.Display}' to different values. Override " +
+                    $"'{conflict.Key.Display}' in {fragment.Root.Document} or exclude the declaration from one pack.");
         }
 
         return inherited;
@@ -98,7 +99,8 @@ internal sealed class PolicyComposer
             if (resolved.Reference.Identity != reference.Identity)
             {
                 throw reference.Origin.Error(
-                    $"Pack '{reference.Id}' is referenced as {resolved.Reference.Identity} and {reference.Identity}. Pin one version and source for each pack.");
+                    $"Pack '{reference.Id}' is referenced as {resolved.Reference.Identity} and {reference.Identity}. Pin one version and source for each " +
+                        $"pack.");
             }
 
             // A reused subtree still counts toward the depth at this position, so limits do not depend on list order.
@@ -124,7 +126,8 @@ internal sealed class PolicyComposer
         if (fragment.PackId != reference.Id || fragment.PackVersion != reference.Version)
         {
             throw fragment.Root.Error(
-                $"The manifest declares '{fragment.PackId}@{fragment.PackVersion}', but {reference.Origin.Document} pins '{reference.Label}'. Update the pinned version or the manifest.");
+                $"The manifest declares '{fragment.PackId}@{fragment.PackVersion}', but {reference.Origin.Document} pins '{reference.Label}'. Update the " +
+                    $"pinned version or the manifest.");
         }
 
         _stack.Add(reference);
@@ -173,7 +176,8 @@ internal sealed class PolicyComposer
         }
 
         return source ?? throw reference.Origin.Error(
-            $"Local pack '{reference.Label}' was not found at '{request.ManifestPath}' relative to the policy directory. Compiler builds must also include the manifest as an AdditionalFiles item.");
+            $"Local pack '{reference.Label}' was not found at '{request.ManifestPath}' relative to the policy directory. Compiler builds must also include " +
+                $"the manifest as an AdditionalFiles item.");
     }
 
     private static Dictionary<PolicySlotKey, PolicySlot> Exclude(Dictionary<PolicySlotKey, PolicySlot> slots,
@@ -286,7 +290,8 @@ internal sealed class PolicyComposer
             if (unknown is not null)
             {
                 throw slots[PolicySlotKey.Module(module.Id, "allowedDependencies")].Origin.Error(
-                    $"modules.{module.Id}.allowedDependencies: Unknown target '{unknown}'; declare the module or contract and use module:ID or contract:MODULE/ID.");
+                    $"modules.{module.Id}.allowedDependencies: Unknown target '{unknown}'; declare the module or contract and use module:ID or " +
+                        $"contract:MODULE/ID.");
             }
         }
 

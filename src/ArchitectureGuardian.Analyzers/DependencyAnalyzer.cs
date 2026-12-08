@@ -41,7 +41,8 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DependencySemantics.DocumentationRoot + DomainInfrastructureSemantics.Anchor);
 
     /// <inheritdoc/>
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Configuration, Modules, Layers, Implementations, ForbiddenReferences, DomainInfrastructure);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Configuration, Modules, Layers, Implementations,
+        ForbiddenReferences, DomainInfrastructure);
 
     /// <summary>Registers compilation-local policy loading and concurrent semantic callbacks without opening a workspace.</summary>
     /// <param name="context">The compiler's analyzer registration context.</param>
@@ -60,7 +61,8 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
                     Path.GetFileName(file.Path) is CompilerPolicy.FileName or CompilerPolicy.YamlFileName).ToArray();
                 if (files.Length != 1)
                 {
-                    throw new ArgumentException("Supply exactly one architecture.guardian.yaml (or a legacy architecture.guardian.compiler.xml) as an AdditionalFile; do not combine formats.");
+                    throw new ArgumentException("Supply exactly one architecture.guardian.yaml (or a legacy architecture.guardian.compiler.xml) as an " +
+                        "AdditionalFile; do not combine formats.");
                 }
 
                 if (Path.GetFileName(files[0].Path) == CompilerPolicy.YamlFileName && YamlDotNetConflict() is { } conflict)
@@ -115,7 +117,8 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
     /// <param name="expected">The YamlDotNet reference of the policy library.</param>
     /// <returns>A configuration message when the versions differ, otherwise null.</returns>
     internal static string? YamlDotNetConflict(AssemblyName loaded, AssemblyName expected) => loaded.Version == expected.Version ? null
-        : $"the compiler host loaded YamlDotNet {loaded.Version}, but the YAML policy reader needs {expected.Version}. Another analyzer probably ships a different YamlDotNet; align or remove it, or build with the .NET SDK compiler, which isolates analyzer dependencies.";
+        : $"the compiler host loaded YamlDotNet {loaded.Version}, but the YAML policy reader needs {expected.Version}. Another analyzer probably ships a " +
+            $"different YamlDotNet; align or remove it, or build with the .NET SDK compiler, which isolates analyzer dependencies.";
 
     private static void Analyze(SyntaxNodeAnalysisContext context, CompilerPolicy policy, string source)
     {

@@ -22,7 +22,8 @@ public sealed class SolutionAnalysisService
         => await AnalysisTelemetry.MeasureAsync("analysis", () => AnalyzeCoreAsync(request, policyDirectory, policy, cancellationToken),
             result => result.Status, cancellationToken).ConfigureAwait(false);
 
-    private async Task<AnalysisResult> AnalyzeCoreAsync(WorkspaceLoadRequest request, string policyDirectory, ArchitecturePolicy policy, CancellationToken cancellationToken)
+    private async Task<AnalysisResult> AnalyzeCoreAsync(WorkspaceLoadRequest request, string policyDirectory, ArchitecturePolicy policy,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(policyDirectory);
@@ -39,7 +40,8 @@ public sealed class SolutionAnalysisService
     /// <param name="policyDirectory">Root for policy-relative project and source identities.</param>
     /// <param name="policy">Validated policy, including selected rules and reporting severities.</param>
     /// <param name="cancellationToken">Cooperative cancellation forwarded through all stages.</param>
-    /// <returns>The same coverage, diagnostics and issues as <see cref="AnalyzeAsync(WorkspaceLoadRequest, string, ArchitecturePolicy, CancellationToken)"/>.</returns>
+    /// <returns>The same coverage, diagnostics and issues as <see cref="AnalyzeAsync(WorkspaceLoadRequest, string, ArchitecturePolicy,
+    /// CancellationToken)"/>.</returns>
     /// <remarks>The caller must invalidate the workspace when sources change; this method never reloads it.</remarks>
     public async Task<AnalysisResult> AnalyzeLoadedAsync(WorkspaceLoadResult workspace, string policyDirectory,
         ArchitecturePolicy policy, CancellationToken cancellationToken = default)
@@ -96,7 +98,8 @@ public sealed class SolutionAnalysisService
     /// <param name="allowedRoot">Optional operator boundary that must contain the Git root.</param>
     /// <param name="cancellationToken">Cooperative cancellation through snapshot capture, offline preparation and scans.</param>
     /// <returns>Candidate findings and combined coverage; only completed comparisons can pass a new-finding gate.</returns>
-    /// <remarks>Comparison build-context values accept only letters, digits, spaces, '.', '_' and '-'; unsupported MSBuild syntax returns incomplete coverage before preparation.</remarks>
+    /// <remarks>Comparison build-context values accept only letters, digits, spaces, '.', '_' and '-'; unsupported MSBuild syntax returns incomplete coverage
+    /// before preparation.</remarks>
     public Task<ChangeAnalysisResult> AnalyzeChangesAsync(WorkspaceLoadRequest request, string policyPath,
         string baseReference, IPolicyLoader loader, string? allowedRoot = null, CancellationToken cancellationToken = default)
     {

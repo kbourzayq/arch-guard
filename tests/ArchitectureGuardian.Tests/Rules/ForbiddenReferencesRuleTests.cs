@@ -50,7 +50,8 @@ public sealed class ForbiddenReferencesRuleTests
         var context = Context([first, second, first, new(Project, null, new("Unused forbidden reference."))]);
         var policy = context.Repository!.Policy;
         var rules = policy.SelectRules<DependencyBuildResult>([new ForbiddenReferencesRule(), new ModuleDependenciesRule()]);
-        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, policy.SeverityPolicy), TestContext.Current.CancellationToken);
+        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, policy.SeverityPolicy),
+            TestContext.Current.CancellationToken);
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(2, diagnostic.Evidence.Count);

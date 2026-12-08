@@ -131,7 +131,8 @@ public sealed class ModuleDependenciesRuleTests
         IArchitectureRule<DependencyBuildResult>[] available = [new ModuleDependenciesRule(), new CleanLayerRule()];
         var policy = context.Repository!.Policy;
         var selected = policy.SelectRules(available);
-        var result = await new AnalysisService<DependencyBuildResult>(selected).AnalyzeAsync(new(context, policy.SeverityPolicy), TestContext.Current.CancellationToken);
+        var result = await new AnalysisService<DependencyBuildResult>(selected).AnalyzeAsync(new(context, policy.SeverityPolicy),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("AG002", Assert.Single(selected).Descriptor.Id);
         Assert.Equal(AnalysisStatus.Completed, result.Status);

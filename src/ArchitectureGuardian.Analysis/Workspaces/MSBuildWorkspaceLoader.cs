@@ -30,7 +30,8 @@ public sealed class MSBuildWorkspaceLoader
             if (!request.IsTrusted)
             {
                 return new(null, request.InputPath, AnalysisStatus.Incomplete,
-                    [new("workspace-untrusted", "MSBuild loading can execute repository tasks. Explicitly trust the input or load it in an isolated environment.")]);
+                    [new("workspace-untrusted",
+                        "MSBuild loading can execute repository tasks. Explicitly trust the input or load it in an isolated environment.")]);
             }
 
             var extension = Path.GetExtension(request.InputPath).ToLowerInvariant();

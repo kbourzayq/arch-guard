@@ -24,7 +24,9 @@ internal static class ChangeAnalysisService
                 || request.TargetFramework is not null && !IsSupportedBuildValue(request.TargetFramework))
             {
                 return new(new(AnalysisStatus.Incomplete, issues:
-                [new("change-build-context-invalid", "Change-analysis configuration/framework values may contain only letters, digits, spaces, '.', '_' and '-'. MSBuild separators and expressions cannot be safely preserved through solution child builds.")]));
+                [new("change-build-context-invalid",
+                    "Change-analysis configuration/framework values may contain only letters, digits, spaces, '.', '_' and '-'. MSBuild separators and " +
+                    "expressions cannot be safely preserved through solution child builds.")]));
             }
             if (!request.IsTrusted)
             {
@@ -85,7 +87,8 @@ internal static class ChangeAnalysisService
                     if (!File.Exists(snapshotInput) || !File.Exists(snapshotPolicyPath))
                     {
                         throw new IOException(
-                            "The requested input and policy must exist at the same repository-relative paths in both snapshots. Renames of projects inside the input are supported.");
+                            "The requested input and policy must exist at the same repository-relative paths in both snapshots. Renames of projects inside " +
+                                "the input are supported.");
                     }
 
                     // The host-supplied loader retains policy validation and size limits for BOTH snapshots.
@@ -161,7 +164,8 @@ internal static class ChangeAnalysisService
             return new(new(AnalysisStatus.Incomplete, issues:
             [
                 new("change-snapshot-unavailable",
-                    $"{exception.Message} Verify the Git base and repository inputs. In shallow clones fetch the required base/history explicitly before retrying.")
+                    $"{exception.Message} Verify the Git base and repository inputs. In shallow clones fetch the required base/history explicitly before " +
+                        $"retrying.")
             ]), candidatePolicy: candidatePolicy);
         }
     }

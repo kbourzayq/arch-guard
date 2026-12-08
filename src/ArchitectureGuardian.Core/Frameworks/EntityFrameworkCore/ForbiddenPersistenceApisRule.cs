@@ -41,7 +41,8 @@ public sealed class ForbiddenPersistenceApisRule : IArchitectureRule<DependencyB
                 var apis = string.Join("', '", group.Select(item => item.Symbol).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
                 var violation = $"Type '{user}' in project '{project}' references forbidden EF Core API '{apis}'.";
                 var message = filters
-                    ? $"{violation} It bypasses global query filters; this is policy evidence for review and does not prove that tenant or other filtered data is exposed."
+                    ? $"{violation} It bypasses global query filters; this is policy evidence for review and does not prove that tenant or other filtered " +
+                        $"data is exposed."
                     : violation;
                 violations.Add(EntityFrameworkCoreEvaluation.Violation(Descriptor, source.ModuleId, project, user, message,
                     filters

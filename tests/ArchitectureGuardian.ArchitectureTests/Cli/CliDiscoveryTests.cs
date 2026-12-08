@@ -33,10 +33,12 @@ public sealed class CliDiscoveryTests
             Assert.Contains("Candidate compliance: failed", first.Output);
             var proposalPath = Path.Combine(firstRoot, "architecture.guardian.proposed.yaml");
             var yaml = await File.ReadAllTextAsync(proposalPath, TestContext.Current.CancellationToken);
-            Assert.Equal(yaml, await File.ReadAllTextAsync(Path.Combine(secondRoot, "architecture.guardian.proposed.yaml"), TestContext.Current.CancellationToken));
+            Assert.Equal(yaml, await File.ReadAllTextAsync(Path.Combine(secondRoot, "architecture.guardian.proposed.yaml"),
+                TestContext.Current.CancellationToken));
             var reportPath = Path.Combine(firstRoot, "architecture.guardian.discovery.json");
             var report = await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken);
-            Assert.Equal(report, await File.ReadAllBytesAsync(Path.Combine(secondRoot, "architecture.guardian.discovery.json"), TestContext.Current.CancellationToken));
+            Assert.Equal(report, await File.ReadAllBytesAsync(Path.Combine(secondRoot, "architecture.guardian.discovery.json"),
+                TestContext.Current.CancellationToken));
             Assert.DoesNotContain((byte)'\r', report);
             using var json = JsonDocument.Parse(report);
             Assert.Equal(1, json.RootElement.GetProperty("schemaVersion").GetInt32());
@@ -47,7 +49,8 @@ public sealed class CliDiscoveryTests
             Assert.Equal(2, json.RootElement.GetProperty("staticInventory").GetProperty("issues").GetArrayLength());
             Assert.DoesNotContain(firstRoot.Replace('\\', '/'), System.Text.Encoding.UTF8.GetString(report));
             var policy = new YamlPolicyLoader().Parse(yaml, cancellationToken: TestContext.Current.CancellationToken);
-            var paths = new[] { "Shop.Domain/Shop.Domain.csproj", "Shop.Application/Shop.Application.csproj", "Shop.Infrastructure/Shop.Infrastructure.csproj" };
+            var paths = new[] { "Shop.Domain/Shop.Domain.csproj", "Shop.Application/Shop.Application.csproj",
+                "Shop.Infrastructure/Shop.Infrastructure.csproj" };
             var resolved = new ResolvedPolicy(policy, paths);
             Assert.True(resolved.AllowsLayerDependency(paths[1], paths[0]));
             Assert.False(resolved.AllowsLayerDependency(paths[1], paths[2]));
@@ -90,7 +93,8 @@ public sealed class CliDiscoveryTests
             Assert.Equal(2, untrusted.ExitCode);
             Assert.Contains("workspace-untrusted", untrusted.Error);
             Assert.False(File.Exists(Path.Combine(root, "architecture.guardian.proposed.yaml")));
-            using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, "architecture.guardian.discovery.json"), TestContext.Current.CancellationToken));
+            using var report = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, "architecture.guardian.discovery.json"),
+                TestContext.Current.CancellationToken));
             Assert.Equal("incomplete", report.RootElement.GetProperty("status").GetString());
             Assert.Equal("unresolved", report.RootElement.GetProperty("proposalOutcome").GetString());
             Assert.Equal(0, report.RootElement.GetProperty("exploredContexts").GetArrayLength());
@@ -124,7 +128,8 @@ public sealed class CliDiscoveryTests
             Directory.CreateDirectory(directory);
             var references = role switch
             {
-                "Application" => "<ItemGroup><ProjectReference Include=\"../Shop.Domain/Shop.Domain.csproj\" /><ProjectReference Include=\"../Shop.Infrastructure/Shop.Infrastructure.csproj\" /></ItemGroup>",
+                "Application" => "<ItemGroup><ProjectReference Include=\"../Shop.Domain/Shop.Domain.csproj\" /><ProjectReference " +
+                    "Include=\"../Shop.Infrastructure/Shop.Infrastructure.csproj\" /></ItemGroup>",
                 "Domain" => """
                     <ItemGroup Condition="'$(Configuration)' == 'Never'">
                       <ProjectReference Include="../UnusedBroken.csproj" />
@@ -136,13 +141,15 @@ public sealed class CliDiscoveryTests
             await File.WriteAllTextAsync(Path.Combine(directory, "Shop." + role + ".csproj"), """
                 <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>
                 <AssemblyName>Output.ASSEMBLY</AssemblyName></PropertyGroup>REFERENCES</Project>
-                """.Replace("ASSEMBLY", role, StringComparison.Ordinal).Replace("REFERENCES", references, StringComparison.Ordinal), TestContext.Current.CancellationToken);
+                """.Replace("ASSEMBLY", role, StringComparison.Ordinal).Replace("REFERENCES", references, StringComparison.Ordinal),
+                TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(directory, "Contract.cs"), $"namespace Shop.{role}; public class Contract {{ }} "
                 + (role == "Application" ? "public class Consumer : Shop.Infrastructure.Contract { }" : ""), TestContext.Current.CancellationToken);
         }
         await File.WriteAllTextAsync(Path.Combine(root, "Input.slnx"), "<Solution>" + string.Concat((reverse ? roles.Reverse() : roles)
             .Select(role => $"<Project Path=\"Shop.{role}/Shop.{role}.csproj\" />")) + "</Solution>", TestContext.Current.CancellationToken);
-        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), ["restore", Path.Combine(root, "Input.slnx"), "--source", root, "--disable-parallel", "--disable-build-servers"]);
+        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), ["restore", Path.Combine(root, "Input.slnx"), "--source", root, "--disable-parallel",
+            "--disable-build-servers"]);
         Assert.True(restore.ExitCode == 0, restore.Output + restore.Error);
     }
 

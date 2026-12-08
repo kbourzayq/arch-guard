@@ -145,7 +145,8 @@ public sealed class PolicyPackTests
         var resolver = new MemoryResolver(
             ("packs/a", Pack("a", "", "extends:\n  - pack: clean-architecture\n    version: 1.0.0\n")),
             ("packs/b", Pack("b", "", "extends:\n  - pack: clean-architecture\n    version: 1.0.0\n")));
-        var document = Read("version: 1\nextends:\n  - pack: a\n    version: 1.0.0\n    path: packs/a\n  - pack: b\n    version: 1.0.0\n    path: packs/b\n" + Modules, resolver);
+        var document = Read("version: 1\nextends:\n  - pack: a\n    version: 1.0.0\n    path: packs/a\n  - pack: b\n    version: 1.0.0\n    path: packs/b\n"
+            + Modules, resolver);
         Assert.Equal(4, document.Layers.Count);
         Assert.Equal(["AG002", "AG006"], document.Rules.Keys.Order(StringComparer.Ordinal));
     }
@@ -189,7 +190,8 @@ public sealed class PolicyPackTests
         var packs = Enumerable.Range(1, levels).Select(index => ($"packs/p{index}", Pack($"p{index}", "",
             index == levels ? "" : $"extends:\n  - pack: p{index + 1}\n    version: 1.0.0\n    path: packs/p{index + 1}\n"))).ToArray();
         var roots = leafFirst ? new[] { levels, 1 } : [1];
-        var yaml = "version: 1\nextends:\n" + string.Concat(roots.Select(index => $"  - pack: p{index}\n    version: 1.0.0\n    path: packs/p{index}\n")) + Modules;
+        var yaml = "version: 1\nextends:\n" + string.Concat(roots.Select(index => $"  - pack: p{index}\n    version: 1.0.0\n    path: packs/p{index}\n"))
+            + Modules;
         AssertLimit(levels <= 16, () => Read(yaml + "\nlayers:\n  - id: All\n    projects: [\"src/*.csproj\"]\n", new MemoryResolver(packs)));
     }
 
@@ -272,7 +274,8 @@ public sealed class PolicyPackTests
     [Fact]
     public void Missing_built_in_version_lists_available_versions()
     {
-        var error = Assert.Throws<PolicyConfigurationException>(() => Load(Extend("clean-architecture").Replace("1.0.0", "9.9.9", StringComparison.Ordinal) + Modules));
+        var error = Assert.Throws<PolicyConfigurationException>(() => Load(Extend("clean-architecture").Replace("1.0.0", "9.9.9",
+            StringComparison.Ordinal) + Modules));
         Assert.Contains("has no version 9.9.9. Available versions: 1.0.0", error.Message, StringComparison.Ordinal);
     }
 
@@ -292,7 +295,8 @@ public sealed class PolicyPackTests
     [Fact]
     public void Local_packs_require_a_file_host()
     {
-        var error = Assert.Throws<PolicyConfigurationException>(() => Load("version: 1\nextends:\n  - pack: a\n    version: 1.0.0\n    path: packs/a\n" + Modules));
+        var error = Assert.Throws<PolicyConfigurationException>(() => Load("version: 1\nextends:\n  - pack: a\n    version: 1.0.0\n    path: packs/a\n"
+            + Modules));
         Assert.Contains("requires a host that reads files", error.Message, StringComparison.Ordinal);
     }
 
@@ -314,13 +318,15 @@ public sealed class PolicyPackTests
 
             await File.WriteAllTextAsync(policyPath, "version: 1\nextends:\n  - pack: team\n    version: 1.0.0\n    path: packs/other\n" + Modules,
                 TestContext.Current.CancellationToken);
-            var missing = await Assert.ThrowsAsync<PolicyConfigurationException>(() => new YamlPolicyLoader().LoadAsync(policyPath, TestContext.Current.CancellationToken));
+            var missing = await Assert.ThrowsAsync<PolicyConfigurationException>(() => new YamlPolicyLoader().LoadAsync(policyPath,
+                TestContext.Current.CancellationToken));
             Assert.Contains("was not found", missing.Message, StringComparison.Ordinal);
 
             if (!OperatingSystem.IsWindows())
             {
                 Directory.CreateSymbolicLink(Path.Combine(root, "packs", "other"), Path.Combine(root, "packs", "team"));
-                var link = await Assert.ThrowsAsync<PolicyConfigurationException>(() => new YamlPolicyLoader().LoadAsync(policyPath, TestContext.Current.CancellationToken));
+                var link = await Assert.ThrowsAsync<PolicyConfigurationException>(() => new YamlPolicyLoader().LoadAsync(policyPath,
+                    TestContext.Current.CancellationToken));
                 Assert.Contains("symbolic link", link.Message, StringComparison.Ordinal);
             }
         }
