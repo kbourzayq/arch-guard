@@ -1,3 +1,53 @@
+## v0.6.0 (2026-12-08)
+
+### BREAKING CHANGE
+
+- analyze_solution and analyze_changes responses replace
+truncated and truncationHint with offset and nextOffset.
+- SARIF partialFingerprints use the key
+architectureGuardian/v2 with ag-baseline-v2 values, so code-scanning tools
+track existing alerts as new once.
+- MCP analysis responses return at most five evidence facts
+per finding by default; pass maxEvidencePerFinding for more.
+- policies that select classified rules at the gate
+threshold no longer fail on potential or runtime-validation-required
+findings unless gate.failOnPotential is true.
+- baseline files are written as schema version 2, which
+earlier Architecture Guardian versions cannot read. Version-1 files still
+load and match by their original fingerprint.
+
+### Feat
+
+- **mcp**: page oversized analysis results instead of truncating them
+- **mcp**: truncate oversized analysis responses explicitly
+- **mcp**: add a summary mode to analysis tools
+- **mcp**: filter analysis diagnostics by rule, module and severity
+- **mcp**: cap evidence per finding in analysis responses
+- **policy**: accept known coverage gaps with a required reason
+- **policy**: gate only on proven findings unless failOnPotential
+- **website**: enhance homepage and shared docs theme
+
+### Fix
+
+- **reporting**: label SARIF partial fingerprints with their algorithm
+- keep stack traces of unexpected failures for operators
+- **analyzer**: report YamlDotNet binding conflicts as AG000
+- **claude**: pin the context7 MCP server version
+- **ci**: pin GitHub Actions to commit SHAs
+- **analyzer**: report pack manifest errors on the manifest file
+- **analysis**: report shared coverage issues once per run
+- **baselines**: fingerprint constraint identity, not configured values
+
+### Refactor
+
+- wrap C# lines longer than 160 characters
+- **rules**: share project-pair collection across AG001-AG003
+
+### Perf
+
+- **analyzer**: reuse the parsed YAML policy across compilations
+- **mcp**: keep the MSBuild workspace warm between analyze_solution calls
+
 ## v0.5.0 (2026-11-21)
 
 ### Feat

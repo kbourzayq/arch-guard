@@ -166,7 +166,7 @@ Add this item group inside the existing `<Project>` in
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="ArchitectureGuardian.Analyzers" Version="0.5.0" PrivateAssets="all" />
+  <PackageReference Include="ArchitectureGuardian.Analyzers" Version="0.6.0" PrivateAssets="all" />
   <AdditionalFiles Include="$(MSBuildThisFileDirectory)architecture.guardian.yaml" />
 </ItemGroup>
 ```
