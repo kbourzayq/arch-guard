@@ -13,6 +13,8 @@ namespace ArchitectureGuardian.ArchitectureTests.Mcp;
 [Collection("Telemetry")]
 public sealed class LargeRepositoryToolTests
 {
+    private const int Findings = 400;
+
     /// <summary>Consecutive calls reuse one MSBuild load; a source edit or reload: true loads again.</summary>
     [Fact]
     [Trait("Category", "Integration")]
@@ -46,6 +48,60 @@ public sealed class LargeRepositoryToolTests
             (await Call(client, reload, token)).Dispose();
             Assert.Equal(3, loads.Count);
         }, root: fixture.Root, trusted: true);
+    }
+    /// <summary>Filters narrow the returned diagnostics, while the gate and counts still cover the full result.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Filters_narrow_diagnostics_without_changing_the_gate()
+    {
+        using var fixture = await ManyFindingsAsync(20);
+        await ToolRegistrationTests.WithServer(async (client, token) =>
+        {
+            async Task<int> CountAsync(string name, string value)
+            {
+                var arguments = Arguments();
+                arguments[name] = value;
+                using var response = await Call(client, arguments, token);
+                Assert.Equal("failed", response.RootElement.GetProperty("gateOutcome").GetString());
+                Assert.Equal(20, response.RootElement.GetProperty("counts").GetProperty("total").GetInt32());
+                return response.RootElement.GetProperty("diagnostics").GetArrayLength();
+            }
+
+            Assert.Equal(20, await CountAsync("ruleId", "AG005"));
+            Assert.Equal(0, await CountAsync("ruleId", "AG001"));
+            Assert.Equal(20, await CountAsync("module", "App"));
+            Assert.Equal(0, await CountAsync("module", "Library"));
+            Assert.Equal(20, await CountAsync("minimumSeverity", "error"));
+
+            var invalid = Arguments();
+            invalid["minimumSeverity"] = "fatal";
+            Assert.True((await client.CallToolAsync("analyze_solution", invalid, cancellationToken: token)).IsError);
+        }, root: fixture.Root, trusted: true);
+    }
+
+    private static async Task<ArchitectureToolTests.InputFiles> ManyFindingsAsync(int findings = Findings)
+    {
+        var fixture = new ArchitectureToolTests.InputFiles();
+        var root = fixture.Root;
+        var policy = ArchitectureToolTests.InputFiles.Policy
+            .Replace("forbiddenAssemblies: [Forbidden]", "forbiddenNamespaces: [Library.Internal]", StringComparison.Ordinal)
+            .Replace("AG006: info", "AG006: info\n  AG005: error", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(Path.Combine(root, "policy.yaml"), policy, TestContext.Current.CancellationToken);
+        var appProject = Path.Combine(root, "App", "App.csproj");
+        await File.WriteAllTextAsync(appProject, (await File.ReadAllTextAsync(appProject, TestContext.Current.CancellationToken)).Replace("</Project>",
+            "<ItemGroup><ProjectReference Include=\"../Library/Library.csproj\" /></ItemGroup></Project>", StringComparison.Ordinal),
+            TestContext.Current.CancellationToken);
+        var range = Enumerable.Range(0, findings).ToArray();
+        await File.WriteAllTextAsync(Path.Combine(root, "Library", "Internal.cs"),
+            "namespace Library.Internal; " + string.Join(" ", range.Select(index => $"public class T{index} {{ }}")),
+            TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(root, "App", "Use.cs"),
+            "public class Use { " + string.Join(" ", range.Select(index => $"public Library.Internal.T{index} F{index};")) + " }",
+            TestContext.Current.CancellationToken);
+        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), "restore", Path.Combine(root, "Input.slnx"),
+            "--source", root, "--disable-parallel", "--disable-build-servers");
+        Assert.True(restore.ExitCode == 0, restore.Output + restore.Error);
+        return fixture;
     }
 
     private static Dictionary<string, object?> Arguments() => new() { ["inputPath"] = "Input.slnx", ["policyPath"] = "policy.yaml" };

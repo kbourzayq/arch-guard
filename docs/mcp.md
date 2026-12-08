@@ -304,7 +304,7 @@ Limit errors give recovery advice for the calling tool:
 | --- | --- |
 | `list_rules` | Narrow the `ruleId` filter or use a smaller complete policy scope. |
 | `get_architecture` | Narrow the `module` or `layer` filter or use a smaller complete input/policy scope. |
-| `analyze_solution`, `analyze_changes` | Use a smaller complete input/policy scope; these tools have no output filters. |
+| `analyze_solution`, `analyze_changes` | Narrow with `ruleId`, `module` or `minimumSeverity`, or use a smaller complete input/policy scope. |
 | Rule-mode `explain_violation` | Use a smaller complete policy scope. |
 | Diagnostic-mode `explain_violation` | Use a smaller complete input/policy scope. Rerun `analyze_solution` for that scope and use its current diagnostic ID. |
 
@@ -391,12 +391,16 @@ Operational issue messages can contain workspace/compiler paths and diagnostics.
 
 Required arguments: `inputPath` and `policyPath`, with the same path/trust rules as
 `get_architecture`. Optional: `configuration` (default `Debug`) and `targetFramework`
-(required for multi-targeted projects). This always analyzes the complete input;
-there are no diagnostic/module filters that could hide a coverage or gate failure.
-Optional output arguments:
+(required for multi-targeted projects). This always analyzes the complete input.
+
+Optional output controls narrow only the returned `diagnostics`; `status`,
+`gateOutcome`, `counts` and `issues` always describe the complete result, so a
+filter cannot hide a coverage or gate failure:
 
 | Argument | Effect |
 | --- | --- |
+| `ruleId`, `module` | Return only diagnostics with this exact rule ID or target module |
+| `minimumSeverity` | Return only diagnostics at or above `info`, `warning` or `error` |
 | `maxEvidencePerFinding` | Evidence facts per finding, 1 to 100, default 5; `evidenceCount` gives the total |
 | `reload` | `analyze_solution` only: discard the warm workspace and reload MSBuild |
 
@@ -424,7 +428,7 @@ additive nullable field:
 | `gateOutcome` | `passed` or `failed` only for completed analysis; otherwise `not-evaluated` |
 | `failOn` | configured inclusive severity threshold (`info`, `warning`, `error`); `unavailable` if candidate policy could not load |
 | `counts` | `{total, info, warning, error}` integers for all available candidate diagnostics |
-| `diagnostics` | complete array of `{id, ruleId, severity, message, location, target, evidence, remediation, documentationUrl, classification, evidenceCount}`; `evidence` holds the first `maxEvidencePerFinding` facts in canonical order |
+| `diagnostics` | selected array of `{id, ruleId, severity, message, location, target, evidence, remediation, documentationUrl, classification, evidenceCount}`; `evidence` holds the first `maxEvidencePerFinding` facts in canonical order |
 | `issues` | array of `{code, message, ruleId, location, project, diagnosticId}` coverage issues; all but code and message may be null |
 | `acceptedCoverageGaps` | array of `{code, diagnosticId, project, message, location, reason}` issues accepted by the policy's `coverage.acceptedIssueCodes`; `completed` with gaps means complete with accepted gaps |
 | `comparison` | null for full scans or an unavailable base; otherwise `{baseCommit, existing, new, resolved}` |
