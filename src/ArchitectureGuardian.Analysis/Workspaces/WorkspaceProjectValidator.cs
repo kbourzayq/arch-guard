@@ -42,11 +42,13 @@ internal static class WorkspaceProjectValidator
 
         if (request.TargetFramework is null && frameworks.Length > 1)
         {
-            issues.Add(new("framework-required", $"{projectPath}: select a target framework explicitly ({string.Join(", ", frameworks)}). Run each framework separately."));
+            issues.Add(new("framework-required",
+                $"{projectPath}: select a target framework explicitly ({string.Join(", ", frameworks)}). Run each framework separately."));
         }
         else if (request.TargetFramework is not null && !frameworks.Contains(request.TargetFramework, StringComparer.OrdinalIgnoreCase))
         {
-            issues.Add(new("framework-unavailable", $"{projectPath}: target framework '{request.TargetFramework}' is not declared ({string.Join(", ", frameworks)})."));
+            issues.Add(new("framework-unavailable",
+                $"{projectPath}: target framework '{request.TargetFramework}' is not declared ({string.Join(", ", frameworks)})."));
         }
 
         // Evaluate the inner build so framework-specific imports and asset paths are honored.
@@ -56,7 +58,8 @@ internal static class WorkspaceProjectValidator
         if (project.GetPropertyValue("UsingMicrosoftNETSdk") == "true" &&
             (string.IsNullOrWhiteSpace(assetsPath) || !File.Exists(Path.GetFullPath(assetsPath, Path.GetDirectoryName(projectPath)!))))
         {
-            issues.Add(new("restore-required", $"{projectPath}: restore assets are unavailable. Run dotnet restore successfully in the trusted environment, then retry."));
+            issues.Add(new("restore-required",
+                $"{projectPath}: restore assets are unavailable. Run dotnet restore successfully in the trusted environment, then retry."));
         }
 
         var resolvedNames = compilation.References.Select(reference => compilation.GetAssemblyOrModuleSymbol(reference)?.Name)
@@ -77,17 +80,21 @@ internal static class WorkspaceProjectValidator
             // Design-time builds can silently drop unused unresolved references; compilation errors alone miss them.
             if (!resolvedNames.Contains(name) && !resolvedPaths.Contains(path))
             {
-                issues.Add(new("reference-unavailable", $"{projectPath}: assembly reference '{reference.EvaluatedInclude}' is unavailable in the compilation."));
+                issues.Add(new("reference-unavailable",
+                    $"{projectPath}: assembly reference '{reference.EvaluatedInclude}' is unavailable in the compilation."));
             }
         }
-        var analyzer = project.GetItems("PackageReference").Where(item => item.EvaluatedInclude.Equals("ArchitectureGuardian.Analyzers", StringComparison.OrdinalIgnoreCase)).ToArray();
-        var versions = project.GetItems("PackageVersion").Where(item => item.EvaluatedInclude.Equals("ArchitectureGuardian.Analyzers", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var analyzer = project.GetItems("PackageReference").Where(item => item.EvaluatedInclude.Equals("ArchitectureGuardian.Analyzers",
+            StringComparison.OrdinalIgnoreCase)).ToArray();
+        var versions = project.GetItems("PackageVersion").Where(item => item.EvaluatedInclude.Equals("ArchitectureGuardian.Analyzers",
+            StringComparison.OrdinalIgnoreCase)).ToArray();
         return new(projectPath, project.GetPropertyValue("Configuration"), project.GetPropertyValue("TargetFramework"),
             Array.AsReadOnly(frameworks.Order(StringComparer.Ordinal).ToArray()))
         {
             Installation = new(assetsPath, project.GetPropertyValue("DirectoryBuildPropsPath"), project.GetPropertyValue("DirectoryPackagesPropsPath"),
                 project.GetPropertyValue("ManagePackageVersionsCentrally").Equals("true", StringComparison.OrdinalIgnoreCase),
-                analyzer.Length, analyzer.FirstOrDefault()?.GetMetadataValue("Version") ?? "", analyzer.FirstOrDefault()?.GetMetadataValue("PrivateAssets") ?? "",
+                analyzer.Length, analyzer.FirstOrDefault()?.GetMetadataValue("Version") ?? "",
+                    analyzer.FirstOrDefault()?.GetMetadataValue("PrivateAssets") ?? "",
                 versions.Length, project.GetPropertyValue("RunAnalyzers"), project.GetPropertyValue("RunAnalyzersDuringBuild")),
         };
     }

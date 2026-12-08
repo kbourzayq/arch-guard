@@ -19,9 +19,12 @@ public sealed class AbpFacts
     {
         Modules = Snapshot(modules, nameof(modules), item => (item.Project, item.Module, item.Location?.CanonicalKey));
         ProjectReferences = Snapshot(projectReferences, nameof(projectReferences), item => (item.Project, item.ReferencedProject, (string?)null));
-        EntityExposures = Snapshot(entityExposures, nameof(entityExposures), item => (item.Project, item.Service + "\0" + item.Entity + "\0" + item.Member, item.Location?.CanonicalKey));
-        RepositoryUses = Snapshot(repositoryUses, nameof(repositoryUses), item => (item.Project, item.User + "\0" + item.Repository, item.Location?.CanonicalKey));
-        ServiceMethods = Snapshot(serviceMethods, nameof(serviceMethods), item => (item.Project, item.Service + "\0" + item.Method, item.Location?.CanonicalKey));
+        EntityExposures = Snapshot(entityExposures, nameof(entityExposures), item => (item.Project, item.Service + "\0" + item.Entity + "\0" + item.Member,
+            item.Location?.CanonicalKey));
+        RepositoryUses = Snapshot(repositoryUses, nameof(repositoryUses), item => (item.Project, item.User + "\0" + item.Repository,
+            item.Location?.CanonicalKey));
+        ServiceMethods = Snapshot(serviceMethods, nameof(serviceMethods), item => (item.Project, item.Service + "\0" + item.Method,
+            item.Location?.CanonicalKey));
         TenantBypasses = Snapshot(tenantBypasses, nameof(tenantBypasses), item => (item.Project, item.User + "\0" + item.Api, item.Location?.CanonicalKey));
     }
 

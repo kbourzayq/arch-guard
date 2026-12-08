@@ -32,7 +32,8 @@ public sealed class ApplicationAbstractionsRule : IArchitectureRule<DependencyBu
 
                 foreach (var group in concrete.GroupBy(item => item.Symbol, StringComparer.Ordinal).OrderBy(item => item.Key, StringComparer.Ordinal))
                 {
-                    var message = $"Endpoint '{endpoint.Symbol}' in project '{endpoint.Project}' receives concrete type '{group.Key}' from project '{group.First().DeclaringProject}'.";
+                    var message = $"Endpoint '{endpoint.Symbol}' in project '{endpoint.Project}' receives concrete type '{group.Key}' from project " +
+                        $"'{group.First().DeclaringProject}'.";
                     violations.Add(AspNetCoreEvaluation.Violation(Descriptor, module, endpoint.Project, endpoint.Symbol, message,
                         $"Depend on an interface or abstract class for '{group.Key}' and register the implementation in the composition root.",
                         group.Select(item => new DiagnosticEvidence(message, item.Location ?? endpoint.Location)),

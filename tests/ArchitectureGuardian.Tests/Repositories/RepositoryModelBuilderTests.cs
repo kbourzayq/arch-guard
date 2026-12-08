@@ -139,15 +139,18 @@ public sealed class RepositoryModelBuilderTests(WorkspaceFixture fixture) : ICla
             yaml.Replace("src/Orders/**/*.csproj", "missing.csproj", StringComparison.Ordinal),
         })
         {
-            var result = await new RepositoryModelBuilder().BuildAsync(workspace, root, loader.Parse(invalid, cancellationToken: TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+            var result = await new RepositoryModelBuilder().BuildAsync(workspace, root, loader.Parse(invalid,
+                cancellationToken: TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
             Assert.Equal(AnalysisStatus.Incomplete, result.Status);
             Assert.Null(result.Model);
             Assert.Contains(result.Issues, issue => issue.Code == "repository-mapping-invalid" && issue.Message.Contains("project", StringComparison.Ordinal));
         }
 
-        var outside = await new RepositoryModelBuilder().BuildAsync(workspace, Path.Combine(root, "src"), loader.Parse(yaml, cancellationToken: TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        var outside = await new RepositoryModelBuilder().BuildAsync(workspace, Path.Combine(root, "src"), loader.Parse(yaml,
+            cancellationToken: TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         Assert.Equal(AnalysisStatus.Incomplete, outside.Status);
-        Assert.Contains(outside.Issues, issue => issue.Code == "repository-mapping-invalid" && issue.Message.Contains("policy directory", StringComparison.Ordinal));
+        Assert.Contains(outside.Issues, issue => issue.Code == "repository-mapping-invalid" && issue.Message.Contains("policy directory",
+            StringComparison.Ordinal));
     }
 
     /// <summary>Retains existing workspace failures and cancellation rather than publishing completed normalization.</summary>
@@ -156,13 +159,15 @@ public sealed class RepositoryModelBuilderTests(WorkspaceFixture fixture) : ICla
     {
         var policy = new ArchitecturePolicy([new("All", ["**/*.csproj"])], [new("All", ["**/*.csproj"])],
             new Dictionary<string, DiagnosticSeverity> { ["AG001"] = DiagnosticSeverity.Error });
-        using var broken = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "SolutionReference.slnx"), true), TestContext.Current.CancellationToken);
+        using var broken = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "SolutionReference.slnx"), true),
+            TestContext.Current.CancellationToken);
         var partial = await new RepositoryModelBuilder().BuildAsync(broken, fixture.Root, policy, TestContext.Current.CancellationToken);
         Assert.Equal(AnalysisStatus.Incomplete, partial.Status);
         Assert.True(partial.Model is not null, string.Join(Environment.NewLine, partial.Issues.Select(issue => issue.Message)));
         Assert.All(broken.Issues, issue => Assert.Contains(issue, partial.Issues));
 
-        using var unavailable = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "Fixture.slnx")), TestContext.Current.CancellationToken);
+        using var unavailable = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "Fixture.slnx")),
+            TestContext.Current.CancellationToken);
         var missing = await new RepositoryModelBuilder().BuildAsync(unavailable, fixture.Root, policy, TestContext.Current.CancellationToken);
         Assert.Equal(AnalysisStatus.Incomplete, missing.Status);
         Assert.Null(missing.Model);
@@ -174,14 +179,16 @@ public sealed class RepositoryModelBuilderTests(WorkspaceFixture fixture) : ICla
         Assert.Equal(AnalysisStatus.Cancelled, cancelled.Status);
         Assert.Null(cancelled.Model);
         using var cancelledLoad = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "Fixture.slnx")), cancellation.Token);
-        Assert.Equal(AnalysisStatus.Cancelled, (await new RepositoryModelBuilder().BuildAsync(cancelledLoad, fixture.Root, policy, TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(AnalysisStatus.Cancelled, (await new RepositoryModelBuilder().BuildAsync(cancelledLoad, fixture.Root, policy,
+            TestContext.Current.CancellationToken)).Status);
     }
 
     /// <summary>Retains the project input identity and includes referenced projects in the neutral inventory.</summary>
     [Fact]
     public async Task Project_inputs_normalize_their_referenced_source_projects()
     {
-        using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "App", "App.csproj"), true), TestContext.Current.CancellationToken);
+        using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "App", "App.csproj"), true),
+            TestContext.Current.CancellationToken);
         var policy = new ArchitecturePolicy([new("All", ["**/*.csproj"])], [new("All", ["**/*.csproj"])],
             new Dictionary<string, DiagnosticSeverity> { ["AG001"] = DiagnosticSeverity.Error });
         var result = await new RepositoryModelBuilder().BuildAsync(workspace, fixture.Root, policy, TestContext.Current.CancellationToken);
@@ -194,7 +201,8 @@ public sealed class RepositoryModelBuilderTests(WorkspaceFixture fixture) : ICla
     [Fact]
     public async Task Generated_source_declarations_are_included()
     {
-        using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "GeneratorConsumer", "GeneratorConsumer.csproj"), true), TestContext.Current.CancellationToken);
+        using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "GeneratorConsumer", "GeneratorConsumer.csproj"),
+            true), TestContext.Current.CancellationToken);
         var policy = new ArchitecturePolicy([new("All", ["**/*.csproj"])], [new("All", ["**/*.csproj"])],
             new Dictionary<string, DiagnosticSeverity> { ["AG001"] = DiagnosticSeverity.Error });
         var result = await new RepositoryModelBuilder().BuildAsync(workspace, fixture.Root, policy, TestContext.Current.CancellationToken);
@@ -214,8 +222,10 @@ public sealed class RepositoryModelBuilderTests(WorkspaceFixture fixture) : ICla
         AssertComplete(result);
         var project = Assert.Single(result.Model!.Projects, project => project.Name == "Billing.Domain");
         var ns = Assert.Single(project.Assembly.Namespaces, ns => ns.Name == "class.namespace");
-        Assert.Equal(new[] { "class.namespace.event`1", "class.namespace.event`1+int" }, ns.Types.Select(type => type.MetadataName).Order(StringComparer.Ordinal));
-        var compilation = await workspace.Solution!.Projects.Single(project => project.Name == "Billing.Domain").GetCompilationAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(new[] { "class.namespace.event`1", "class.namespace.event`1+int" },
+            ns.Types.Select(type => type.MetadataName).Order(StringComparer.Ordinal));
+        var compilation = await workspace.Solution!.Projects.Single(project => project.Name == "Billing.Domain")
+            .GetCompilationAsync(TestContext.Current.CancellationToken);
         Assert.All(ns.Types, type => Assert.NotNull(compilation!.GetTypeByMetadataName(type.MetadataName)));
     }
 
@@ -241,7 +251,8 @@ public sealed class RepositoryModelBuilderTests(WorkspaceFixture fixture) : ICla
                     await fixture.RestoreAsync(projectPath);
                 }
 
-                using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(projectPath, true, configuration), TestContext.Current.CancellationToken);
+                using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(new(projectPath, true, configuration),
+                    TestContext.Current.CancellationToken);
                 Assert.True(workspace.Status == AnalysisStatus.Completed, string.Join(Environment.NewLine, workspace.Issues.Select(issue => issue.Message)));
                 var result = await new RepositoryModelBuilder().BuildAsync(workspace, fixture.Root, policy, TestContext.Current.CancellationToken);
                 AssertComplete(result);

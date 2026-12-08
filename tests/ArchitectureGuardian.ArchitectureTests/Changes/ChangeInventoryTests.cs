@@ -24,7 +24,8 @@ public sealed class ChangeInventoryTests
         Assert.NotEmpty(baseline.Diagnostics);
         if (scenario == "policy")
         {
-            fixture.Write("policy.yaml", ChangeInputFiles.Policy.Replace("- id: App", "- id: App\n    allowedDependencies: [\"module:Library\"]", StringComparison.Ordinal));
+            fixture.Write("policy.yaml", ChangeInputFiles.Policy.Replace("- id: App", "- id: App\n    allowedDependencies: [\"module:Library\"]",
+                StringComparison.Ordinal));
         }
         else if (scenario == "rename")
         {

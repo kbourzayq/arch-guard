@@ -42,7 +42,8 @@ public sealed class ModuleDependenciesRule : IArchitectureRule<DependencyBuildRe
             violations.Add(new(Descriptor,
                 $"Module '{source.ModuleId}' must not depend on module '{target.ModuleId}': project '{pair.Source}' depends on '{pair.Target}'.",
                 new(module: source.ModuleId), evidence,
-                $"Remove the dependency or use a public contract of module '{target.ModuleId}' explicitly permitted by module '{source.ModuleId}'. If intended, declare the exact module or contract permission in allowedDependencies.",
+                $"Remove the dependency or use a public contract of module '{target.ModuleId}' explicitly permitted by module '{source.ModuleId}'. If " +
+                    $"intended, declare the exact module or contract permission in allowedDependencies.",
                 evidence.FirstOrDefault(fact => fact.Location is not null)?.Location,
                 new ViolationContext([new("project", pair.Source), new("project", pair.Target)],
                     [new("modules." + source.ModuleId, "allowedDependencies",

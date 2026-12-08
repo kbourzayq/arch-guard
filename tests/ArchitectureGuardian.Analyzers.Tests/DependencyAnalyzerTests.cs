@@ -117,7 +117,9 @@ public sealed class DependencyAnalyzerTests
     public async Task Host_options_control_severity_and_editorconfig_suppresses_rules()
     {
         var test = await CreateAsync("public class Order : Billing.{|#0:Service|} { }");
-        test.TestState.AnalyzerConfigFiles.Add(("/.editorconfig", "root = true\n\n[*]\ndotnet_diagnostic.AG001.severity = error\ndotnet_diagnostic.AG002.severity = none\ndotnet_diagnostic.AG004.severity = none\n"));
+        test.TestState.AnalyzerConfigFiles.Add(("/.editorconfig",
+            "root = true\n\n[*]\ndotnet_diagnostic.AG001.severity = error\ndotnet_diagnostic.AG002.severity = none\ndotnet_diagnostic.AG004.severity = " +
+            "none\n"));
         // The testing driver applies host severity through CompilationOptions; the SDK smoke test checks editorconfig promotion.
         test.SolutionTransforms.Add((solution, id) => solution.WithProjectCompilationOptions(id,
             solution.GetProject(id)!.CompilationOptions!.WithSpecificDiagnosticOptions(
@@ -163,7 +165,9 @@ public sealed class DependencyAnalyzerTests
     public async Task Contract_permissions_do_not_authorize_implementation_assemblies()
     {
         var policy = Policy.Replace("<Module id=\"Orders\" />", "<Module id=\"Orders\" allows=\"contract:Billing/api\" />", StringComparison.Ordinal)
-            .Replace("</ArchitectureGuardian>", "<Assembly name=\"Billing.Contracts\" module=\"Billing\" layer=\"Application\" contract=\"api\" /></ArchitectureGuardian>", StringComparison.Ordinal);
+            .Replace("</ArchitectureGuardian>",
+                "<Assembly name=\"Billing.Contracts\" module=\"Billing\" layer=\"Application\" contract=\"api\" /></ArchitectureGuardian>",
+                StringComparison.Ordinal);
         var test = await CreateAsync("public class Order : Billing.{|#0:Service|} { }", policy);
         ExpectPair(test, 0);
         await test.RunAsync(TestContext.Current.CancellationToken);
@@ -294,8 +298,10 @@ public sealed class DependencyAnalyzerTests
     [Fact]
     public async Task Forbidden_name_lookalikes_and_unused_imports_pass()
     {
-        var policy = Policy.Replace("<Module id=\"Orders\" />", "<Module id=\"Orders\" forbiddenNamespaces=\"Billing\" forbiddenAssemblies=\"Billing\" />", StringComparison.Ordinal);
-        var test = await CreateAsync("using Alias = Billing.Service; namespace BillingLike { public class Service { } } public class Order : BillingLike.Service { public string Name => \"Billing.Service\"; }", policy);
+        var policy = Policy.Replace("<Module id=\"Orders\" />", "<Module id=\"Orders\" forbiddenNamespaces=\"Billing\" forbiddenAssemblies=\"Billing\" />",
+            StringComparison.Ordinal);
+        var test = await CreateAsync("using Alias = Billing.Service; namespace BillingLike { public class Service { } } public class Order : " +
+            "BillingLike.Service { public string Name => \"Billing.Service\"; }", policy);
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
@@ -339,7 +345,8 @@ public sealed class DependencyAnalyzerTests
     [InlineData("forbiddenNamespaces=\"Billing.*\"")]
     public async Task Invalid_restrictions_report_configuration_errors(string restriction)
     {
-        var test = await CreateAsync("public class Order { }", Policy.Replace("<Module id=\"Orders\" />", $"<Module id=\"Orders\" {restriction} />", StringComparison.Ordinal));
+        var test = await CreateAsync("public class Order { }", Policy.Replace("<Module id=\"Orders\" />", $"<Module id=\"Orders\" {restriction} />",
+            StringComparison.Ordinal));
         test.ExpectedDiagnostics.Add(new DiagnosticResult("AG000", DiagnosticSeverity.Error));
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
@@ -370,7 +377,8 @@ public sealed class DependencyAnalyzerTests
     public async Task Domain_exceptions_are_scoped_to_AG006(string exception, bool excepted)
     {
         var policy = Policy.Replace("<Layer id=\"Application\" />",
-            $"<Layer id=\"Application\" infrastructureAssemblies=\"Billing.Application\" allowedInfrastructureNamespaces=\"{exception}\" />", StringComparison.Ordinal);
+            $"<Layer id=\"Application\" infrastructureAssemblies=\"Billing.Application\" allowedInfrastructureNamespaces=\"{exception}\" />",
+                StringComparison.Ordinal);
         var test = await CreateAsync("public class Order : Billing.{|#0:Service|} { }", policy);
         ExpectPair(test, 0);
         if (!excepted) { test.ExpectedDiagnostics.Add(Result("AG006", 0)); }
@@ -387,7 +395,8 @@ public sealed class DependencyAnalyzerTests
         var test = await CreateAsync("public class Order : Billing.{|#0:Service|} { }", policy);
         test.ExpectedDiagnostics.Add(Result("AG006", 0));
         await test.RunAsync(TestContext.Current.CancellationToken);
-        var clean = await CreateAsync("public class Order : Billing.Service { }", policy.Replace("infrastructureNamespaces=\"Billing\"", "", StringComparison.Ordinal));
+        var clean = await CreateAsync("public class Order : Billing.Service { }", policy.Replace("infrastructureNamespaces=\"Billing\"", "",
+            StringComparison.Ordinal));
         await clean.RunAsync(TestContext.Current.CancellationToken);
     }
 
@@ -435,7 +444,8 @@ public sealed class DependencyAnalyzerTests
     {
         var policy = Policy.Replace("<Module id=\"Orders\" />", "<Module id=\"Orders\" forbiddenNamespaces=\"Billing\" />", StringComparison.Ordinal)
             .Replace("<Layer id=\"Application\" />", "<Layer id=\"Application\" infrastructureNamespaces=\"Billing\" />", StringComparison.Ordinal);
-        var test = await CreateAsync($"using unsafe Callback = {signature}; public unsafe class Order {{ public {{|#0:Callback|}} First; public {{|#1:Callback|}} Second; }}", policy);
+        var test = await CreateAsync($"using unsafe Callback = {signature}; public unsafe class Order {{ public {{|#0:Callback|}} First; public " +
+            $"{{|#1:Callback|}} Second; }}", policy);
         test.SolutionTransforms.Add((solution, id) => solution.WithProjectCompilationOptions(id,
             ((CSharpCompilationOptions)solution.GetProject(id)!.CompilationOptions!).WithAllowUnsafe(true)));
         foreach (var location in new[] { 0, 1 })
@@ -463,7 +473,8 @@ public sealed class DependencyAnalyzerTests
         var policy = Policy.Replace("<Module id=\"Orders\" />", $"<Module id=\"Orders\" allows=\"{permission}\" />", StringComparison.Ordinal)
             .Replace("module=\"Billing\" layer=\"Infrastructure\"", $"module=\"{module}\" layer=\"{layer}\"" +
                 (contract.Length == 0 ? "" : $" contract=\"{contract}\""), StringComparison.Ordinal);
-        var test = await CreateAsync("using unsafe Callback = delegate*<Billing.Service, void>; public unsafe class Order { public {|#0:Callback|} Value; }", policy);
+        var test = await CreateAsync("using unsafe Callback = delegate*<Billing.Service, void>; public unsafe class Order { public {|#0:Callback|} Value; }",
+            policy);
         test.SolutionTransforms.Add((solution, id) => solution.WithProjectCompilationOptions(id,
             ((CSharpCompilationOptions)solution.GetProject(id)!.CompilationOptions!).WithAllowUnsafe(true)));
         foreach (var rule in expected.Split(',', StringSplitOptions.RemoveEmptyEntries)) { test.ExpectedDiagnostics.Add(Result(rule, 0)); }

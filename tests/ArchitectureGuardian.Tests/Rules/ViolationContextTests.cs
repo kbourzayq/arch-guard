@@ -38,13 +38,15 @@ public sealed class ViolationContextTests
             Assert.Equal(AnalysisStatus.Completed, result.Status);
             Assert.NotEmpty(result.Violations);
             var repeated = await rule.EvaluateAsync(new(repository, new([], edges.Reverse()), AnalysisStatus.Completed), TestContext.Current.CancellationToken);
-            Assert.Equal(result.Violations.Select(item => item.Id).Order(StringComparer.Ordinal), repeated.Violations.Select(item => item.Id).Order(StringComparer.Ordinal));
+            Assert.Equal(result.Violations.Select(item => item.Id).Order(StringComparer.Ordinal),
+                repeated.Violations.Select(item => item.Id).Order(StringComparer.Ordinal));
             foreach (var finding in result.Violations)
             {
                 var details = Assert.IsType<ViolationContext>(finding.Context);
                 Assert.NotEmpty(details.PolicyConstraints);
                 Assert.All(finding.Evidence, fact => Assert.Contains(fact, new[] { forward.Fact, reverse.Fact }));
-                var withoutProjection = new RuleViolation(finding.Rule, finding.Message, finding.Target, finding.Evidence, finding.Remediation, finding.Location);
+                var withoutProjection = new RuleViolation(finding.Rule, finding.Message, finding.Target, finding.Evidence, finding.Remediation,
+                    finding.Location);
                 Assert.Equal(withoutProjection.Id, finding.Id);
                 var again = Assert.Single(repeated.Violations, item => item.Id == finding.Id).Context!;
                 Assert.Equal(details.DependencyPath, again.DependencyPath);

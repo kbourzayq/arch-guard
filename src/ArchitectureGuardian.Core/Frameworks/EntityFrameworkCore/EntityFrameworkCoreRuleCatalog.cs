@@ -23,14 +23,26 @@ public static class EntityFrameworkCoreRuleCatalog
     /// <summary>Gets the supported static cases and runtime blind spots for each rule, in rule order.</summary>
     public static IReadOnlyList<EntityFrameworkCoreRuleSupport> Support { get; } = Array.AsReadOnly<EntityFrameworkCoreRuleSupport>([
         new("EF001",
-            ["Bound uses of a DbContext subclass declared in a source project owned by another module, including method return types, indexers and generic arguments such as IDbContextFactory<TContext>, also behind aliases.", "Uses of the DbContext base type outside DbContext subclasses, reported as runtime-validation requirements."],
-            ["DbContext types from package or assembly references have no module owner and are not reported; projects that produce the same assembly identity make ownership ambiguous, and EF001 then reports incomplete coverage.", "Which context the container supplies for the DbContext base type is not evaluated.", "Data reached through another module's repository contract is allowed; declared contracts are checked by AG001 and AG004."]),
+            ["Bound uses of a DbContext subclass declared in a source project owned by another module, including method return types, indexers and generic " +
+                "arguments such as IDbContextFactory<TContext>, also behind aliases.",
+                "Uses of the DbContext base type outside DbContext subclasses, reported as runtime-validation requirements."],
+            ["DbContext types from package or assembly references have no module owner and are not reported; projects that produce the same assembly " +
+                "identity make ownership ambiguous, and EF001 then reports incomplete coverage.",
+                "Which context the container supplies for the DbContext base type is not evaluated.",
+                "Data reached through another module's repository contract is allowed; declared contracts are checked by AG001 and AG004."]),
         new("EF002",
-            ["Bound uses of types from, derived from or implementing types from the Microsoft.EntityFrameworkCore namespace, including DbContext subclasses and EF Core extension methods, in projects outside entityFrameworkCore.persistenceLayers."],
-            ["Type arguments of AddDbContext, AddDbContextPool, AddDbContextFactory and AddPooledDbContextFactory, and EF Core option configuration in their callbacks, are composition and are not reported; contexts used inside callbacks are.", "Persistence reached only through a non-EF abstraction, such as a repository interface, is not followed.", "Types resolved with reflection or dynamic are not seen."]),
+            ["Bound uses of types from, derived from or implementing types from the Microsoft.EntityFrameworkCore namespace, including DbContext subclasses " +
+                "and EF Core extension methods, in projects outside entityFrameworkCore.persistenceLayers."],
+            ["Type arguments of AddDbContext, AddDbContextPool, AddDbContextFactory and AddPooledDbContextFactory, and EF Core option configuration in their " +
+                "callbacks, are composition and are not reported; contexts used inside callbacks are.",
+                "Persistence reached only through a non-EF abstraction, such as a repository interface, is not followed.",
+                "Types resolved with reflection or dynamic are not seen."]),
         new("EF003",
-            ["References to EF Core methods named in entityFrameworkCore.forbiddenApis, including extension methods, method groups and EF Core methods declared in other namespaces such as AddDbContext.", "IgnoreQueryFilters is reported as a potential concern: it is policy evidence and does not prove tenant-data exposure."],
-            ["Global query filter contents and the data a query returns are not evaluated; confirm tenant isolation with tests.", "SQL executed through ADO.NET or other libraries is not EF Core and is not reported."]),
+            ["References to EF Core methods named in entityFrameworkCore.forbiddenApis, including extension methods, method groups and EF Core methods " +
+                "declared in other namespaces such as AddDbContext.",
+                "IgnoreQueryFilters is reported as a potential concern: it is policy evidence and does not prove tenant-data exposure."],
+            ["Global query filter contents and the data a query returns are not evaluated; confirm tenant isolation with tests.",
+                "SQL executed through ADO.NET or other libraries is not EF Core and is not reported."]),
     ]);
 
     private static RuleDescriptor Create(string id, string title, string anchor) => new(id, title, new Uri(Root + anchor));

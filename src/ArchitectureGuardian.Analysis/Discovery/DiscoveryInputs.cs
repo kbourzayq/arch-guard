@@ -68,7 +68,9 @@ public static class DiscoveryInputs
             // neither enforce policy ownership nor prevent trusted evaluation from resolving conditions.
             if (relative.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(relative))
             {
-                issues.Add(new("static-project-outside-root", $"{relative}: unevaluated literal reference is outside the discovery root and was not traversed. Its participation depends on the selected build context."));
+                issues.Add(new("static-project-outside-root",
+                    $"{relative}: unevaluated literal reference is outside the discovery root and was not traversed. Its participation depends on the " +
+                    $"selected build context."));
                 continue;
             }
             if (!File.Exists(project))
@@ -80,7 +82,9 @@ public static class DiscoveryInputs
             try { document = ReadXml(project); }
             catch (Exception exception) when (project != input && (exception is IOException or UnauthorizedAccessException or XmlException))
             {
-                issues.Add(new("static-project-unreadable", $"{relative}: literal project XML could not be read ({exception.GetType().Name}); evaluate the selected context to determine participation."));
+                issues.Add(new("static-project-unreadable",
+                    $"{relative}: literal project XML could not be read ({exception.GetType().Name}); evaluate the selected context to determine " +
+                    $"participation."));
                 continue;
             }
             foreach (var reference in document.Descendants().Where(element => element.Name.LocalName == "ProjectReference"))
@@ -97,7 +101,8 @@ public static class DiscoveryInputs
             try { pending.Enqueue(Path.GetFullPath(value.Replace('\\', Path.DirectorySeparatorChar), Path.GetDirectoryName(source)!)); }
             catch (Exception exception) when (exception is ArgumentException or NotSupportedException)
             {
-                issues.Add(new("static-reference-invalid", $"Literal project reference '{value}' could not be resolved as a path; verify its participation in the selected build context."));
+                issues.Add(new("static-reference-invalid",
+                    $"Literal project reference '{value}' could not be resolved as a path; verify its participation in the selected build context."));
             }
         }
     }

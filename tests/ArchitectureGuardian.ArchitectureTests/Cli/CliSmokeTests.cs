@@ -89,7 +89,8 @@ public sealed class CliSmokeTests
             var path = Path.Combine(directory, "Input.csproj");
             if (scenario == "missing-sdk-version")
             {
-                await File.WriteAllTextAsync(Path.Combine(directory, "global.json"), "{\"sdk\":{\"version\":\"99.0.100\",\"rollForward\":\"disable\"}}", TestContext.Current.CancellationToken);
+                await File.WriteAllTextAsync(Path.Combine(directory, "global.json"), "{\"sdk\":{\"version\":\"99.0.100\",\"rollForward\":\"disable\"}}",
+                    TestContext.Current.CancellationToken);
             }
             else
             {
@@ -103,10 +104,13 @@ public sealed class CliSmokeTests
                 "missing-reference" => "<Reference Include=\"Unavailable.Assembly\"><HintPath>unavailable.dll</HintPath></Reference>",
                 _ => "",
             };
-            await File.WriteAllTextAsync(path, $"<Project Sdk=\"{sdk}\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>{items}</ItemGroup></Project>", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(path,
+                $"<Project Sdk=\"{sdk}\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>{items}</ItemGroup></Project>",
+                TestContext.Current.CancellationToken);
             if (scenario == "missing-reference")
             {
-                await File.WriteAllTextAsync(Path.Combine(directory, "Consumer.cs"), "public class Consumer : Unavailable.Contract { }", TestContext.Current.CancellationToken);
+                await File.WriteAllTextAsync(Path.Combine(directory, "Consumer.cs"), "public class Consumer : Unavailable.Contract { }",
+                    TestContext.Current.CancellationToken);
             }
 
             if (scenario is not ("missing-sdk" or "missing-sdk-version"))
@@ -120,7 +124,8 @@ public sealed class CliSmokeTests
 
             var expected = scenario == "complete" ? 0 : 2;
             Assert.True(expected == result.ExitCode,
-                $"Expected exit code {expected}, got {result.ExitCode}.{Environment.NewLine}stdout:{Environment.NewLine}{result.Output}{Environment.NewLine}stderr:{Environment.NewLine}{result.Error}");
+                $"Expected exit code {expected}, got {result.ExitCode}.{Environment.NewLine}stdout:{Environment.NewLine}{result.Output}"
+                + $"{Environment.NewLine}stderr:{Environment.NewLine}{result.Error}");
             if (scenario == "complete")
             {
                 Assert.Contains("Workspace loaded: 1 project(s)", result.Output);

@@ -91,7 +91,8 @@ public sealed class AbpUnitTests
         .Where(path => Path.GetFileName(path) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "netstandard.dll")
         .Select(path => MetadataReference.CreateFromFile(path));
 
-    private static async Task<IReadOnlyList<Core.Rules.RuleViolation>> EvaluateAsync(IEnumerable<AbpModuleClass> modules, IEnumerable<AbpProjectReference> references)
+    private static async Task<IReadOnlyList<Core.Rules.RuleViolation>> EvaluateAsync(IEnumerable<AbpModuleClass> modules,
+        IEnumerable<AbpProjectReference> references)
     {
         var policy = new ArchitecturePolicy([new("App", ["src/**/*.csproj"])], [new("All", ["src/**/*.csproj"])],
             new Dictionary<string, DiagnosticSeverity> { ["ABP001"] = DiagnosticSeverity.Error });

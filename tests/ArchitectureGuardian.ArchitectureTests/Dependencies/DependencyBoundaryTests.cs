@@ -60,7 +60,8 @@ public sealed class DependencyBoundaryTests
     {
         var path = Path.Combine("src", project, $"{project}.csproj");
         var result = await Repository.Dotnet("msbuild", path, "-nologo", $"-property:Configuration={configuration}",
-            "-getProperty:TargetFramework,ManagePackageVersionsCentrally", "-getItem:ProjectReference,PackageReference,PackageVersion,Reference,FrameworkReference,Compile");
+            "-getProperty:TargetFramework,ManagePackageVersionsCentrally",
+                "-getItem:ProjectReference,PackageReference,PackageVersion,Reference,FrameworkReference,Compile");
 
         Assert.True(result.ExitCode == 0, result.Output + result.Error);
         using var document = JsonDocument.Parse(result.Output);

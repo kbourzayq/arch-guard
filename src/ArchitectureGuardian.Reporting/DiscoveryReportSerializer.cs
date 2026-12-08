@@ -112,7 +112,12 @@ public static class DiscoveryReportSerializer
             };
             if (layer.DomainInfrastructure is { } restrictions)
             {
-                document.Add("domainInfrastructure", new { restrictions.ForbiddenAssemblies, restrictions.ForbiddenNamespaces, restrictions.AllowedNamespaces });
+                document.Add("domainInfrastructure", new
+                {
+                    restrictions.ForbiddenAssemblies,
+                    restrictions.ForbiddenNamespaces,
+                    restrictions.AllowedNamespaces
+                });
             }
             return document;
         });

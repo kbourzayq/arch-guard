@@ -50,7 +50,8 @@ public sealed class EntityFrameworkCorePolicyTests
     /// <param name="message">The expected message fragment.</param>
     [Theory]
     [InlineData("entityFrameworkCore:\n  persistenceLayers: [Data]\n", "EF001", "$.entityFrameworkCore.persistenceLayers", "Unknown layer 'Data'")]
-    [InlineData("entityFrameworkCore:\n  forbiddenApis: [\"Microsoft.EntityFrameworkCore.FromSqlRaw\"]\n", "EF003", "$.entityFrameworkCore.forbiddenApis", "method names")]
+    [InlineData("entityFrameworkCore:\n  forbiddenApis: [\"Microsoft.EntityFrameworkCore.FromSqlRaw\"]\n", "EF003", "$.entityFrameworkCore.forbiddenApis",
+        "method names")]
     [InlineData("entityFrameworkCore:\n  forbiddenApis: [FromSqlRaw, FromSqlRaw]\n", "EF003", "$.entityFrameworkCore.forbiddenApis", "Duplicate")]
     [InlineData("entityFrameworkCore:\n  unknown: [x]\n", "EF001", "$.entityFrameworkCore.unknown", "Unknown or unsupported field")]
     [InlineData("", "EF002", "$", "EF002 is selected")]

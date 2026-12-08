@@ -179,7 +179,8 @@ public static class AspNetCoreFactExtractor
             }
 
             // Inherited actions belong to the concrete controller's route and authorization.
-            for (var baseType = type.BaseType; baseType is not null && !SymbolEqualityComparer.Default.Equals(baseType, _controllerBase); baseType = baseType.BaseType)
+            for (var baseType = type.BaseType; baseType is not null && !SymbolEqualityComparer.Default.Equals(baseType,
+                _controllerBase); baseType = baseType.BaseType)
             {
                 var level = new List<string>();
                 foreach (var inherited in baseType.GetMembers().OfType<IMethodSymbol>().OrderBy(item => item.ToDisplayString(Display), StringComparer.Ordinal))
@@ -236,7 +237,8 @@ public static class AspNetCoreFactExtractor
             endpoints.Add(new(context.Project, AspNetCoreEndpointKind.ControllerAction,
                 // The concrete controller qualifies inherited actions so each derived route has its own identity.
                 SymbolEqualityComparer.Default.Equals(action.ContainingType, controller) ? action.ToDisplayString(Display)
-                    : controller.ToDisplayString(Display) + "." + action.ToDisplayString(Display)[(action.ContainingType.ToDisplayString(Display).Length + 1)..],
+                    : controller.ToDisplayString(Display) + "." + action.ToDisplayString(Display)[(action.ContainingType.ToDisplayString(Display).Length
+                        + 1)..],
                 ControllerAuthorization(action, controller), dependencies.ToList(covered), Location(method.Identifier.GetLocation())));
         }
 
@@ -291,7 +293,8 @@ public static class AspNetCoreFactExtractor
             {
                 VisitMinimalApi(model, invocation, method, endpoints);
             }
-            else if (RegistrationMethods.Contains(method.Name, StringComparer.Ordinal) && ns.StartsWith("Microsoft.Extensions.DependencyInjection", StringComparison.Ordinal))
+            else if (RegistrationMethods.Contains(method.Name, StringComparer.Ordinal) && ns.StartsWith("Microsoft.Extensions.DependencyInjection",
+                StringComparison.Ordinal))
             {
                 VisitRegistration(model, invocation, method, registrations);
             }
@@ -312,7 +315,8 @@ public static class AspNetCoreFactExtractor
 
             var pattern = patternSyntax is not null && model.GetConstantValue(patternSyntax, cancellationToken) is { HasValue: true, Value: string text }
                 ? text : "(dynamic)";
-            var verb = method.Name == "Map" ? "MAP" : method.Name == "MapMethods" ? "METHODS" : method.Name == "MapFallback" ? "FALLBACK" : method.Name[3..].ToUpperInvariant();
+            var verb = method.Name == "Map" ? "MAP" : method.Name == "MapMethods" ? "METHODS" : method.Name == "MapFallback" ? "FALLBACK"
+                : method.Name[3..].ToUpperInvariant();
             var dependencies = new Dependencies(this, model);
             var flags = new AuthorizationFlags();
             switch (handler)
@@ -322,7 +326,8 @@ public static class AspNetCoreFactExtractor
                     {
                         if (model.GetDeclaredSymbol(parameter, cancellationToken) is IParameterSymbol symbolInfo)
                         {
-                            dependencies.Add(symbolInfo.Type, parameter.GetLocation(), HasAttribute(symbolInfo, "Microsoft.AspNetCore.Mvc.FromServicesAttribute"));
+                            dependencies.Add(symbolInfo.Type, parameter.GetLocation(), HasAttribute(symbolInfo,
+                                "Microsoft.AspNetCore.Mvc.FromServicesAttribute"));
                         }
                     }
 
@@ -451,7 +456,8 @@ public static class AspNetCoreFactExtractor
                     if (declarator is not null && ReferenceEquals(declarator.SyntaxTree, model.SyntaxTree))
                     {
                         // Conventions applied in separate statements, such as group.RequireAuthorization(), also configure the group.
-                        foreach (var statement in (declarator.FirstAncestorOrSelf<BlockSyntax>() ?? (SyntaxNode)declarator.SyntaxTree.GetRoot(cancellationToken))
+                        foreach (var statement in (declarator.FirstAncestorOrSelf<BlockSyntax>()
+                            ?? (SyntaxNode)declarator.SyntaxTree.GetRoot(cancellationToken))
                             .DescendantNodes().OfType<InvocationExpressionSyntax>())
                         {
                             if (statement.Expression is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax target } member
@@ -575,7 +581,8 @@ public static class AspNetCoreFactExtractor
         private AspNetCoreDependency Dependency(ITypeSymbol type, Microsoft.CodeAnalysis.Location location, bool injected)
         {
             var origins = new List<AspNetCoreTypeOrigin> { Origin(type) };
-            for (var current = type.BaseType; current is not null && current.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType); current = current.BaseType)
+            for (var current = type.BaseType; current is not null
+                && current.SpecialType is not (SpecialType.System_Object or SpecialType.System_ValueType); current = current.BaseType)
             {
                 origins.Add(Origin(current));
             }

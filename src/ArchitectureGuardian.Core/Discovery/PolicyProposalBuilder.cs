@@ -54,7 +54,9 @@ public sealed class PolicyProposalBuilder
             }
             if (roles.Length != 1)
             {
-                questions.Add($"{project.Id}: review ownership; architectural roles are {(roles.Length == 0 ? "unrecognized" : "ambiguous (" + string.Join(", ", roles) + ")")}. Supply explicit project-based module/layer mappings manually.");
+                questions.Add($"{project.Id}: review ownership; architectural roles are " +
+                    $"{(roles.Length == 0 ? "unrecognized" : "ambiguous (" + string.Join(", ", roles) + ")")}. Supply explicit project-based module/layer " +
+                    $"mappings manually.");
                 continue;
             }
             var role = roles[0];
@@ -64,7 +66,8 @@ public sealed class PolicyProposalBuilder
             // but disagreement is left to the developer instead of silently choosing one owner.
             var module = ModulePrefix(name);
             if (module is null && moduleCandidates.Length == 1) { module = moduleCandidates[0]; }
-            if (module is null || !ValidId(module) || moduleCandidates.Any(candidate => candidate != module && !candidate.EndsWith("." + module, StringComparison.Ordinal)))
+            if (module is null || !ValidId(module) || moduleCandidates.Any(candidate => candidate != module && !candidate.EndsWith("." + module,
+                StringComparison.Ordinal)))
             {
                 questions.Add($"{project.Id}: module naming is ambiguous or absent; review namespaces and choose an explicit module identity.");
                 continue;
@@ -75,10 +78,16 @@ public sealed class PolicyProposalBuilder
                 .Select(signal => "Role-bearing name: " + signal).Append($"Candidate: module {module}, layer {role}")));
             if (contract is not null)
             {
-                inferences.Add(new("contract", project.Id, "medium", ["Explicit Contracts/Abstractions role and public source declarations; review the entire project's public API before adoption."]));
+                inferences.Add(new("contract", project.Id, "medium",
+                    ["Explicit Contracts/Abstractions role and public source declarations; review the entire project's public API before adoption."]));
                 var consumers = observations.Graph?.Edges.Where(edge => edge.Target.ProjectPath == project.Id && edge.Source.ProjectPath != project.Id)
-                    .Select(edge => edge.Source.ProjectPath).Where(path => path is not null).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray() ?? [];
-                if (consumers.Length > 1) { inferences.Add(new("shared-abstractions", project.Id, "low", consumers.Select(path => "Observed consumer: " + path))); }
+                    .Select(edge => edge.Source.ProjectPath).Where(path => path is not null).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+                        .ToArray() ?? [];
+                if (consumers.Length > 1)
+                {
+                    inferences.Add(new("shared-abstractions", project.Id, "low",
+                    consumers.Select(path => "Observed consumer: " + path)));
+                }
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -100,10 +109,12 @@ public sealed class PolicyProposalBuilder
             inferences.Add(new("style", "Custom", "low", ownership.Select(item => $"{item.ProjectPath}: {item.Layer}")));
         }
         questions.Add("Review module ownership, public contracts, technology restrictions and directional permissions; observed edges never authorize access.");
-        questions.Add("The v1 schema maps whole projects. Namespace/feature slices and runtime/reflection dependencies require manual review and cannot be encoded as project ownership here.");
+        questions.Add("The v1 schema maps whole projects. Namespace/feature slices and runtime/reflection dependencies require manual review and cannot be " +
+            "encoded as project ownership here.");
         if (observations.Status != AnalysisStatus.Completed)
         {
-            questions.Add("Complete the selected configuration/framework inventory before generating a policy proposal; restore prerequisites and resolve every coverage issue.");
+            questions.Add("Complete the selected configuration/framework inventory before generating a policy proposal; restore prerequisites and resolve " +
+                "every coverage issue.");
             return new(null, ownership, inferences, questions);
         }
         if (observations.Inventory is null || ownership.Count == 0 || ownership.Count != observations.Inventory.Projects.Count)
@@ -116,7 +127,8 @@ public sealed class PolicyProposalBuilder
         var layers = layerIds.Select(id => new LayerPolicy(id, ownership.Where(item => item.Layer == id).Select(item => item.ProjectPath),
             Directions(id).Where(layerIds.Contains),
             forbiddenNamespaces: id == "Domain" ? ["Microsoft.Build", "Microsoft.CodeAnalysis"] : [],
-            domainInfrastructure: id == "Domain" ? new DomainInfrastructurePolicy(forbiddenNamespaces: ["System.Data", "Microsoft.EntityFrameworkCore"]) : null));
+            domainInfrastructure: id == "Domain" ? new DomainInfrastructurePolicy(forbiddenNamespaces: ["System.Data",
+                "Microsoft.EntityFrameworkCore"]) : null));
         var policy = new ArchitecturePolicy(modules, layers, new Dictionary<string, DiagnosticSeverity>(StringComparer.Ordinal)
         {
             ["AG001"] = DiagnosticSeverity.Error,
@@ -159,7 +171,9 @@ public sealed class PolicyProposalBuilder
 
             if (AbpSolutionTemplate.Classify(name) is not { } candidate || !ValidId(candidate.Module))
             {
-                questions.Add($"{project.Id}: review ownership; the name follows no ABP startup-template layer (Domain.Shared, Domain, Application.Contracts, Application, EntityFrameworkCore, MongoDB, HttpApi, HttpApi.Client, a host or tests). Supply explicit module/layer mappings manually.");
+                questions.Add($"{project.Id}: review ownership; the name follows no ABP startup-template layer (Domain.Shared, Domain, " +
+                    $"Application.Contracts, Application, EntityFrameworkCore, MongoDB, HttpApi, HttpApi.Client, a host or tests). Supply explicit " +
+                    $"module/layer mappings manually.");
                 continue;
             }
 
@@ -167,10 +181,12 @@ public sealed class PolicyProposalBuilder
             var contract = candidate.Layer is "ApplicationContracts" or "DomainShared"
                 && project.Assembly.Namespaces.SelectMany(ns => ns.Types).Any(type => type.IsPublic) ? "api" : null;
             ownership.Add(new(project.Id, candidate.Module, candidate.Layer, contract));
-            inferences.Add(new("ownership", project.Id, "high", [$"ABP startup-template name: {name}", $"Candidate: module {candidate.Module}, layer {candidate.Layer}"]));
+            inferences.Add(new("ownership", project.Id, "high", [$"ABP startup-template name: {name}",
+                $"Candidate: module {candidate.Module}, layer {candidate.Layer}"]));
             if (contract is not null)
             {
-                inferences.Add(new("contract", project.Id, "medium", ["ABP modules expose Application.Contracts and Domain.Shared to other modules; review the entire project's public API before adoption."]));
+                inferences.Add(new("contract", project.Id, "medium",
+                    ["ABP modules expose Application.Contracts and Domain.Shared to other modules; review the entire project's public API before adoption."]));
             }
         }
 
@@ -179,14 +195,16 @@ public sealed class PolicyProposalBuilder
         inferences.Add(new("style", "ABP Framework", "high", abp.Select(pair => $"{pair.Key}: references {pair.Value}")));
         if (version is not null && version.Major != 10)
         {
-            questions.Add($"The solution references ABP {version.ToString(3)}; abp@{AbpSolutionTemplate.PackVersion} was verified against ABP {Frameworks.Abp.AbpRuleCatalog.VerifiedVersions}. Review findings for framework API differences.");
+            questions.Add($"The solution references ABP {version.ToString(3)}; abp@{AbpSolutionTemplate.PackVersion} was verified against ABP " +
+                $"{Frameworks.Abp.AbpRuleCatalog.VerifiedVersions}. Review findings for framework API differences.");
         }
 
         questions.Add("Review module ownership, public contracts and the abp pack's layer permissions; observed edges never authorize access.");
         questions.Add("ABP004 and ABP005 are security heuristics classified as potential; confirm authorization and tenant isolation with integration tests.");
         if (observations.Status != AnalysisStatus.Completed)
         {
-            questions.Add("Complete the selected configuration/framework inventory before generating a policy proposal; restore prerequisites and resolve every coverage issue.");
+            questions.Add("Complete the selected configuration/framework inventory before generating a policy proposal; restore prerequisites and resolve " +
+                "every coverage issue.");
             return new(null, ownership, inferences, questions);
         }
 

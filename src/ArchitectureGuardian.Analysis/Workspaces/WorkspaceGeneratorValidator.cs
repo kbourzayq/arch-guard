@@ -43,7 +43,8 @@ internal static class WorkspaceGeneratorValidator
         foreach (var generator in result.Results.Where(generator => generator.Exception is not null))
         {
             // A crashed generator can be reported as a compiler warning while leaving required source unavailable.
-            issues.Add(new("source-generator-failed", $"{project.FilePath}: {generator.Generator.GetType().FullName}: {generator.Exception!.GetType().Name}: {generator.Exception.Message}"));
+            issues.Add(new("source-generator-failed",
+                $"{project.FilePath}: {generator.Generator.GetType().FullName}: {generator.Exception!.GetType().Name}: {generator.Exception.Message}"));
         }
     }
 }

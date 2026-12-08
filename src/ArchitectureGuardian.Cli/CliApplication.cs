@@ -24,12 +24,17 @@ internal static class CliApplication
         root.Add(baseline);
         root.Add(WorkspaceCommand("inspect", "List resolved modules, contracts, layers and policy constraints.", renderer));
         root.Add(WorkspaceCommand("load", "Validate workspace coverage without evaluating architecture rules.", renderer));
-        var ruleId = new Argument<string>("rule-id") { Description = "Canonical, case-sensitive rule ID (AG001–AG006, ASP001–ASP005, EF001–EF003 or ABP001–ABP005)." };
+        var ruleId = new Argument<string>("rule-id")
+        {
+            Description = "Canonical, case-sensitive rule ID (AG001–AG006, ASP001–ASP005, EF001–EF003 or " +
+            "ABP001–ABP005)."
+        };
         var explain = new Command("explain", "Show canonical rule metadata and its documentation URL.") { ruleId };
         explain.SetAction(result =>
         {
             var id = result.GetValue(ruleId);
-            var descriptor = RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).SingleOrDefault(rule => rule.Id == id);
+            var descriptor = RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All)
+                .SingleOrDefault(rule => rule.Id == id);
             if (descriptor is null)
             {
                 error.WriteLine($"Unknown rule ID '{id}'. Use a canonical ID: AG001–AG006, ASP001–ASP005, EF001–EF003 or ABP001–ABP005 (case-sensitive).");

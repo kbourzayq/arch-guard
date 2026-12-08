@@ -227,7 +227,8 @@ public sealed class YamlPolicyTests
             Assert.True(billing.Emit(stream, cancellationToken: TestContext.Current.CancellationToken).Success);
             reference = MetadataReference.CreateFromImage(stream.ToArray(), filePath: Path.Combine(Root, "Custom.Billing.dll"));
         }
-        var compilation = CSharpCompilation.Create("Custom.Orders", [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp12), path: Path.Combine(Root, "Order.cs"))],
+        var compilation = CSharpCompilation.Create("Custom.Orders", [CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.CSharp12),
+            path: Path.Combine(Root, "Order.cs"))],
             references.Append(reference), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true,
                 specificDiagnosticOptions: setting is null ? null : ImmutableDictionary<string, ReportDiagnostic>.Empty.Add("AG001", setting.Value)));
         Assert.DoesNotContain(compilation.GetDiagnostics(TestContext.Current.CancellationToken), item => item.Severity == DiagnosticSeverity.Error);

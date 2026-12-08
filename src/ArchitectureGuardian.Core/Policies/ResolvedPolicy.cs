@@ -48,13 +48,16 @@ public sealed class ResolvedPolicy
             var layers = policy.Layers.Where(layer => Matches(layer.Projects, path)).ToArray();
             if (modules.Length != 1 || layers.Length != 1)
             {
-                throw new ArgumentException($"Project '{path}' must match exactly one module and one layer; matched modules [{string.Join(", ", modules.Select(module => module.Id))}] and layers [{string.Join(", ", layers.Select(layer => layer.Id))}]. Adjust projects selectors.");
+                throw new ArgumentException($"Project '{path}' must match exactly one module and one layer; matched modules " +
+                    $"[{string.Join(", ", modules.Select(module => module.Id))}] and layers [{string.Join(", ", layers.Select(layer => layer.Id))}]. Adjust " +
+                    $"projects selectors.");
             }
 
             var contracts = modules[0].Contracts.Where(contract => Matches(contract.Projects, path)).ToArray();
             if (contracts.Length > 1)
             {
-                throw new ArgumentException($"Project '{path}' matches multiple public contracts in module '{modules[0].Id}'. Narrow their projects selectors.");
+                throw new ArgumentException($"Project '{path}' matches multiple public contracts in module '{modules[0].Id}'. Narrow their projects " +
+                    $"selectors.");
             }
 
             mappings.Add(path, new(path, modules[0].Id, layers[0].Id, contracts.SingleOrDefault()?.Id));
@@ -110,7 +113,8 @@ public sealed class ResolvedPolicy
         {
             if (!paths.Any(pattern.IsMatchNormalized))
             {
-                throw new ArgumentException($"{location}: Selector '{pattern.Value}' matches no project; check its case and path relative to the policy directory.");
+                throw new ArgumentException($"{location}: Selector '{pattern.Value}' matches no project; check its case and path relative to the policy " +
+                    $"directory.");
             }
         }
     }

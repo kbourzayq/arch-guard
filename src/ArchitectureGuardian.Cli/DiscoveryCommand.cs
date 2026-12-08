@@ -14,11 +14,19 @@ internal static class DiscoveryCommand
 {
     internal static Command Create(TextWriter output, TextWriter error)
     {
-        var discover = new Option<string>("--discover") { Required = true, Description = "Solution/C# project, or directory to list input choices without executing builds." };
+        var discover = new Option<string>("--discover")
+        {
+            Required = true,
+            Description = "Solution/C# project, or directory to list input choices without executing builds."
+        };
         var trusted = new Option<bool>("--trusted") { Description = "Authorize evaluated inventory and execution of repository MSBuild logic." };
         var configuration = new Option<string?>("--configuration") { Description = "Explicit build configuration; required with --trusted." };
         var framework = new Option<string?>("--framework") { Description = "Explicit target framework; required for multi-targeted projects." };
-        var directory = new Option<string?>("--output-directory") { Description = "Existing directory above the entire inventory; defaults to the selected input's directory. Outputs are never overwritten." };
+        var directory = new Option<string?>("--output-directory")
+        {
+            Description = "Existing directory above the entire inventory; defaults to the selected " +
+            "input's directory. Outputs are never overwritten."
+        };
         var command = new Command("init", "Discover architecture and propose review-only YAML plus a separate JSON evidence report.")
             { discover, trusted, configuration, framework, directory };
         command.Validators.Add(result =>
@@ -53,7 +61,12 @@ internal static class DiscoveryCommand
             var reportPath = Path.Combine(root, "architecture.guardian.discovery.json");
             foreach (var path in new[] { proposalPath, reportPath })
             {
-                if (File.Exists(path) || Directory.Exists(path)) { throw new IOException($"Discovery output already exists: {path}. Review and move it before rerunning; outputs are never overwritten."); }
+                if (File.Exists(path)
+                    || Directory.Exists(path))
+                {
+                    throw new IOException($"Discovery output already exists: {path}. Review and move it before rerunning; " +
+                    $"outputs are never overwritten.");
+                }
             }
             var request = new WorkspaceLoadRequest(input, result.GetValue(trusted), result.GetValue(configuration) ?? "Debug", result.GetValue(framework));
             var discovery = await new DiscoveryService().DiscoverAsync(request, root, token);
@@ -68,13 +81,16 @@ internal static class DiscoveryCommand
             }
             if (!ready)
             {
-                error.WriteLine("No safe policy proposal was generated. Review unresolvedQuestions and coverage issues in the report; select an explicit input/configuration/framework and authorize builds with --trusted when ready.");
+                error.WriteLine("No safe policy proposal was generated. Review unresolvedQuestions and coverage issues in the report; select an explicit " +
+                    "input/configuration/framework and authorize builds with --trusted when ready.");
                 return 2;
             }
             output.WriteLine($"Review required: {proposalPath}");
             output.WriteLine("Configuration is valid; architecture compliance is a separate result. Observed forbidden edges remain forbidden.");
-            output.WriteLine($"Candidate compliance: {(discovery.Proposal.Policy!.Gate.Passes(discovery.Compliance!) ? "passed" : "failed")}; {discovery.Compliance!.Diagnostics.Count} finding(s). Inspect report evidence and candidate intentions.");
-            output.WriteLine("Review ownership, styles, contracts and permissions. Run inspect and scan with --policy architecture.guardian.proposed.yaml in the same context, then manually adopt the reviewed policy. The active policy has not been changed.");
+            output.WriteLine($"Candidate compliance: {(discovery.Proposal.Policy!.Gate.Passes(discovery.Compliance!) ? "passed" : "failed")}; " +
+                $"{discovery.Compliance!.Diagnostics.Count} finding(s). Inspect report evidence and candidate intentions.");
+            output.WriteLine("Review ownership, styles, contracts and permissions. Run inspect and scan with --policy architecture.guardian.proposed.yaml in " +
+                "the same context, then manually adopt the reviewed policy. The active policy has not been changed.");
             return 0;
         });
         return command;

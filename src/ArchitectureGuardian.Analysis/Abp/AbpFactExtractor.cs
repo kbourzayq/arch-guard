@@ -56,7 +56,8 @@ public static class AbpFactExtractor
         var identities = new Dictionary<ProjectId, string>();
         foreach (var project in solution.Projects)
         {
-            if (project.FilePath is not null && projects.SingleOrDefault(item => item.Id == RepositoryModelBuilder.RelativePath(fullRoot, project.FilePath)) is { } model)
+            if (project.FilePath is not null && projects.SingleOrDefault(item => item.Id == RepositoryModelBuilder.RelativePath(fullRoot,
+                project.FilePath)) is { } model)
             {
                 identities[project.Id] = model.Id;
             }
@@ -264,7 +265,8 @@ public static class AbpFactExtractor
         {
             var name = service.ToDisplayString(Display);
             foreach (var method in service.GetMembers().OfType<IMethodSymbol>()
-                         .Where(item => item.MethodKind == MethodKind.Ordinary && item.DeclaredAccessibility == Accessibility.Public && !item.IsStatic && IsAuthored(item)))
+                         .Where(item => item.MethodKind == MethodKind.Ordinary && item.DeclaredAccessibility == Accessibility.Public && !item.IsStatic
+                             && IsAuthored(item)))
             {
                 var location = Location(method);
                 foreach (var type in method.Parameters.Select(item => item.Type).Prepend(method.ReturnType))
@@ -350,7 +352,8 @@ public static class AbpFactExtractor
                     // overloads apart, so an accepted finding for one overload never covers another.
                     var signature = method.Name + "(" + string.Join(", ", method.Parameters.Select(item => item.Type.ToDisplayString(Display))) + ")";
                     if (!seen.Add(signature)
-                        || method.GetAttributes().FirstOrDefault(item => DerivesFrom(item.AttributeClass, "Volo.Abp", "RemoteServiceAttribute")) is { } remote && !IsEnabled(remote))
+                        || method.GetAttributes().FirstOrDefault(item => DerivesFrom(item.AttributeClass, "Volo.Abp",
+                            "RemoteServiceAttribute")) is { } remote && !IsEnabled(remote))
                     {
                         continue;
                     }
@@ -365,7 +368,8 @@ public static class AbpFactExtractor
                     if (authorization == AbpAuthorizationDeclaration.None)
                     {
                         authorization = inherited
-                            ? CrudPolicies.TryGetValue(method.Name, out var policy) && policyNames.Contains(policy) ? AbpAuthorizationDeclaration.PolicyName : authorization
+                            ? CrudPolicies.TryGetValue(method.Name,
+                                out var policy) && policyNames.Contains(policy) ? AbpAuthorizationDeclaration.PolicyName : authorization
                             : await ChecksPermissionAsync(method).ConfigureAwait(false) ? AbpAuthorizationDeclaration.PermissionCheck : authorization;
                     }
 
@@ -445,7 +449,8 @@ public static class AbpFactExtractor
                     if (model.GetSymbolInfo(invocation, cancellationToken).Symbol is IMethodSymbol called
                         && (called.ReducedFrom ?? called) is var definition && PermissionChecks.Contains(definition.Name, StringComparer.Ordinal)
                         && IsReferenced(definition) && definition.ContainingAssembly?.Name is { } assembly
-                        && (assembly.StartsWith("Volo.Abp.", StringComparison.Ordinal) || assembly.StartsWith("Microsoft.AspNetCore.Authorization", StringComparison.Ordinal)))
+                        && (assembly.StartsWith("Volo.Abp.", StringComparison.Ordinal) || assembly.StartsWith("Microsoft.AspNetCore.Authorization",
+                            StringComparison.Ordinal)))
                     {
                         return true;
                     }
@@ -472,7 +477,8 @@ public static class AbpFactExtractor
 
                     foreach (var assignment in syntax.DescendantNodes().OfType<AssignmentExpressionSyntax>())
                     {
-                        if (model.GetSymbolInfo(assignment.Left, cancellationToken).Symbol is IPropertySymbol property && CrudPolicies.ContainsValue(property.Name)
+                        if (model.GetSymbolInfo(assignment.Left,
+                            cancellationToken).Symbol is IPropertySymbol property && CrudPolicies.ContainsValue(property.Name)
                             && property.ContainingNamespace?.ToDisplayString() == ServicesNamespace
                             && !IsNullOrEmpty(model.GetConstantValue(assignment.Right, cancellationToken)))
                         {
@@ -482,7 +488,8 @@ public static class AbpFactExtractor
 
                     // An overriding getter supplies the policy only when it can return a name.
                     foreach (var property in syntax.DescendantNodes().OfType<PropertyDeclarationSyntax>()
-                                 .Where(item => item.Modifiers.Any(modifier => modifier.ValueText == "override") && CrudPolicies.ContainsValue(item.Identifier.ValueText)))
+                                 .Where(item => item.Modifiers.Any(modifier => modifier.ValueText == "override")
+                                     && CrudPolicies.ContainsValue(item.Identifier.ValueText)))
                     {
                         var returned = (property.ExpressionBody is { } body ? [body.Expression] : Array.Empty<ExpressionSyntax>())
                             .Concat((property.AccessorList?.Accessors ?? []).Where(accessor => accessor.Keyword.ValueText == "get")
@@ -541,8 +548,10 @@ public static class AbpFactExtractor
 
             var container = method.ContainingType;
             var multiTenant = method.Name == "Disable"
-                && (Implements(container, "Volo.Abp.Data", "IDataFilter") && method.TypeArguments.Length == 1 && Is(method.TypeArguments[0], MultiTenancyNamespace, "IMultiTenant")
-                    || Implements(container, "Volo.Abp.Data", "IDataFilter`1") && container.TypeArguments.Length == 1 && Is(container.TypeArguments[0], MultiTenancyNamespace, "IMultiTenant"));
+                && (Implements(container, "Volo.Abp.Data", "IDataFilter") && method.TypeArguments.Length == 1 && Is(method.TypeArguments[0],
+                    MultiTenancyNamespace, "IMultiTenant")
+                    || Implements(container, "Volo.Abp.Data", "IDataFilter`1") && container.TypeArguments.Length == 1 && Is(container.TypeArguments[0],
+                        MultiTenancyNamespace, "IMultiTenant"));
             // The tenant ID is matched by its bound parameter, so named arguments in any order are classified correctly.
             var host = method.Name == "Change" && Implements(container, MultiTenancyNamespace, "ICurrentTenant")
                 && model.GetOperation(invocation, cancellationToken) is IInvocationOperation operation

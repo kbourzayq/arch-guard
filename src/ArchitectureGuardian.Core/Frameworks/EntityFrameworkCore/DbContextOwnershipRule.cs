@@ -47,9 +47,11 @@ public sealed class DbContextOwnershipRule : IArchitectureRule<DependencyBuildRe
 
                 if (kind == EntityFrameworkCoreTypeKind.BaseDbContext)
                 {
-                    var message = $"Type '{user}' in project '{project}' uses the DbContext base type, so the module that owns the supplied context is decided at runtime.";
+                    var message = $"Type '{user}' in project '{project}' uses the DbContext base type, so the module that owns the supplied context is " +
+                        $"decided at runtime.";
                     violations.Add(EntityFrameworkCoreEvaluation.Violation(Descriptor, source.ModuleId, project, user, message,
-                        $"Depend on the owning module's DbContext subclass, or confirm in tests that '{user}' receives only a context owned by module '{source.ModuleId}'.",
+                        $"Depend on the owning module's DbContext subclass, or confirm in tests that '{user}' receives only a context owned by module " +
+                            $"'{source.ModuleId}'.",
                         group.Select(item => new DiagnosticEvidence(message, item.Location)), ViolationClassification.RuntimeValidationRequired,
                         "dbContextOwner", [source.ModuleId], symbol));
                     continue;

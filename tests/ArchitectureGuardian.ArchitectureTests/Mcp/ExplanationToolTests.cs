@@ -89,7 +89,8 @@ public sealed class ExplanationToolTests
         }, root: fixture.Root);
     }
 
-    /// <summary>Fresh analysis resolves exact IDs, retains reference-only and semantic evidence, and rejects stale references after complete analysis.</summary>
+    /// <summary>Fresh analysis resolves exact IDs, retains reference-only and semantic evidence, and rejects stale references after complete
+    /// analysis.</summary>
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Instances_retain_actual_evidence_policy_paths_and_contracts_and_reject_stale_ids()
@@ -97,8 +98,10 @@ public sealed class ExplanationToolTests
         using var fixture = new ArchitectureToolTests.InputFiles();
         var project = Path.Combine(fixture.Root, "App", "App.csproj");
         await File.WriteAllTextAsync(project, (await File.ReadAllTextAsync(project, TestContext.Current.CancellationToken)).Replace("</Project>",
-            "<ItemGroup><ProjectReference Include=\"../Library/Library.csproj\" /></ItemGroup></Project>", StringComparison.Ordinal), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(fixture.Root, "Library", "Target.cs"), "namespace Library; public class Target { }", TestContext.Current.CancellationToken);
+            "<ItemGroup><ProjectReference Include=\"../Library/Library.csproj\" /></ItemGroup></Project>", StringComparison.Ordinal),
+                TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(fixture.Root, "Library", "Target.cs"), "namespace Library; public class Target { }",
+            TestContext.Current.CancellationToken);
         var policyPath = Path.Combine(fixture.Root, "policy.yaml");
         var denied = ArchitectureToolTests.InputFiles.Policy.Replace("[\"contract:Library/api\"]", "[]", StringComparison.Ordinal);
         await File.WriteAllTextAsync(policyPath, denied, TestContext.Current.CancellationToken);
@@ -116,8 +119,10 @@ public sealed class ExplanationToolTests
             Assert.Equal("diagnostic", result.GetProperty("scope").GetString());
             Assert.Equal(reference.GetRawText(), result.GetProperty("diagnostic").GetRawText());
             Assert.Equal(JsonValueKind.Null, result.GetProperty("diagnostic").GetProperty("location").ValueKind);
-            Assert.All(result.GetProperty("diagnostic").GetProperty("evidence").EnumerateArray(), fact => Assert.Equal(JsonValueKind.Null, fact.GetProperty("location").ValueKind));
-            Assert.Equal(["App/App.csproj", "Library/Library.csproj"], result.GetProperty("dependencyPath").EnumerateArray().Select(node => node.GetProperty("identity").GetString()));
+            Assert.All(result.GetProperty("diagnostic").GetProperty("evidence").EnumerateArray(), fact => Assert.Equal(JsonValueKind.Null,
+                fact.GetProperty("location").ValueKind));
+            Assert.Equal(["App/App.csproj", "Library/Library.csproj"],
+                result.GetProperty("dependencyPath").EnumerateArray().Select(node => node.GetProperty("identity").GetString()));
             var constraint = Assert.Single(result.GetProperty("policyConstraints").EnumerateArray());
             Assert.Equal("modules.App", constraint.GetProperty("scope").GetString());
             Assert.Equal("allowedDependencies", constraint.GetProperty("setting").GetString());
@@ -134,7 +139,8 @@ public sealed class ExplanationToolTests
             Assert.NotEqual(referenceId, semanticId);
             using var semanticExplanation = await Call(client, InstanceArguments(semanticId), token);
             Assert.Equal(semantic.GetRawText(), semanticExplanation.RootElement.GetProperty("diagnostic").GetRawText());
-            Assert.Contains(semanticExplanation.RootElement.GetProperty("diagnostic").GetProperty("evidence").EnumerateArray(), fact => fact.GetProperty("location").ValueKind == JsonValueKind.Object);
+            Assert.Contains(semanticExplanation.RootElement.GetProperty("diagnostic").GetProperty("evidence").EnumerateArray(),
+                fact => fact.GetProperty("location").ValueKind == JsonValueKind.Object);
             foreach (var id in new[] { referenceId, new string('a', 64) })
             {
                 var missing = await client.CallToolAsync("explain_violation", InstanceArguments(id), cancellationToken: token);
@@ -162,7 +168,8 @@ public sealed class ExplanationToolTests
             Assert.True(stale.IsError);
             Assert.Contains("Unknown or stale", Assert.IsType<TextContentBlock>(Assert.Single(stale.Content)).Text);
             await File.WriteAllTextAsync(policyPath, denied, token);
-            await File.WriteAllTextAsync(source, "public class Use { " + string.Join(" ", Enumerable.Range(0, 600).Select(index => $"public Library.Target Field{index};")) + " }", token);
+            await File.WriteAllTextAsync(source, "public class Use { " + string.Join(" ", Enumerable.Range(0,
+                600).Select(index => $"public Library.Target Field{index};")) + " }", token);
             // Obtain the ID from the uncapped shared service; the MCP explanation must reject its oversized evidence.
             var policy = await new YamlPolicyLoader().LoadAsync(policyPath, token);
             var shared = await new ArchitectureGuardian.Analysis.Orchestration.SolutionAnalysisService().AnalyzeAsync(
@@ -184,11 +191,17 @@ public sealed class ExplanationToolTests
         var tools = new ExplanationTools(new WorkspaceFiles(options, new YamlPolicyLoader()), options);
         var token = new CancellationToken(true);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tools.ExplainViolationAsync("missing", ruleId: "AG001", cancellationToken: token));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tools.ExplainViolationAsync("missing", diagnosticId: new string('a', 64), inputPath: "missing", cancellationToken: token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tools.ExplainViolationAsync("missing", diagnosticId: new string('a', 64),
+            inputPath: "missing", cancellationToken: token));
     }
 
     private static Dictionary<string, object?> RuleArguments(string id) => new() { ["policyPath"] = "policy.yaml", ["ruleId"] = id };
-    private static Dictionary<string, object?> InstanceArguments(string id) => new() { ["policyPath"] = "policy.yaml", ["inputPath"] = "Input.slnx", ["diagnosticId"] = id };
+    private static Dictionary<string, object?> InstanceArguments(string id) => new()
+    {
+        ["policyPath"] = "policy.yaml",
+        ["inputPath"] = "Input.slnx",
+        ["diagnosticId"] = id
+    };
 
     private static async Task<JsonDocument> Scan(McpClient client, CancellationToken token) => Parse(await client.CallToolAsync("analyze_solution",
         new Dictionary<string, object?> { ["policyPath"] = "policy.yaml", ["inputPath"] = "Input.slnx" }, cancellationToken: token));

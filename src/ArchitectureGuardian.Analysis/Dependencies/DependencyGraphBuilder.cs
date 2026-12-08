@@ -31,7 +31,8 @@ public sealed class DependencyGraphBuilder
         => await AnalysisTelemetry.MeasureAsync("graph", () => BuildCoreAsync(workspace, policyDirectory, policy, cancellationToken),
             result => result.Status, cancellationToken).ConfigureAwait(false);
 
-    private async Task<DependencyBuildResult> BuildCoreAsync(WorkspaceLoadResult workspace, string policyDirectory, ArchitecturePolicy policy, CancellationToken cancellationToken)
+    private async Task<DependencyBuildResult> BuildCoreAsync(WorkspaceLoadResult workspace, string policyDirectory, ArchitecturePolicy policy,
+        CancellationToken cancellationToken)
     {
         var normalized = await new RepositoryModelBuilder()
             .BuildAsync(workspace, policyDirectory, policy, cancellationToken)
@@ -86,7 +87,8 @@ public sealed class DependencyGraphBuilder
             return (status, issues, null);
         }
 
-        var (facts, extracted) = await EntityFrameworkCoreFactExtractor.ExtractAsync(solution, repository.Projects, policyDirectory, cancellationToken).ConfigureAwait(false);
+        var (facts, extracted) = await EntityFrameworkCoreFactExtractor.ExtractAsync(solution, repository.Projects, policyDirectory,
+            cancellationToken).ConfigureAwait(false);
         var all = issues.Concat(extracted).ToArray();
         return (status == AnalysisStatus.Completed && all.Length > 0 ? AnalysisStatus.Incomplete : status, all, facts);
     }
@@ -102,7 +104,8 @@ public sealed class DependencyGraphBuilder
             return (graph.Status, graph.Issues, null);
         }
 
-        var (facts, issues) = await AspNetCoreFactExtractor.ExtractAsync(solution, repository.Projects, policyDirectory, cancellationToken).ConfigureAwait(false);
+        var (facts, issues) = await AspNetCoreFactExtractor.ExtractAsync(solution, repository.Projects, policyDirectory,
+            cancellationToken).ConfigureAwait(false);
         var all = graph.Issues.Concat(issues).ToArray();
         return (graph.Status == AnalysisStatus.Completed && all.Length > 0 ? AnalysisStatus.Incomplete : graph.Status, all, facts);
     }

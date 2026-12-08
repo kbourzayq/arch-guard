@@ -23,7 +23,8 @@ public sealed class DeclaredAuthorizationRule : IArchitectureRule<DependencyBuil
     public Task<RuleEvaluationResult> EvaluateAsync(DependencyBuildResult context, CancellationToken cancellationToken = default)
         => AspNetCoreEvaluation.Run(context, Descriptor, (repository, facts, violations, issues) =>
         {
-            foreach (var endpoint in facts.Endpoints.Where(item => item.Kind != AspNetCoreEndpointKind.Controller && item.Authorization is DeclaredAuthorization.Undeclared or DeclaredAuthorization.Indeterminate))
+            foreach (var endpoint in facts.Endpoints.Where(item => item.Kind != AspNetCoreEndpointKind.Controller
+                && item.Authorization is DeclaredAuthorization.Undeclared or DeclaredAuthorization.Indeterminate))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (AspNetCoreEvaluation.Module(repository, endpoint.Project, Descriptor.Id, issues) is not { } module)
@@ -34,10 +35,13 @@ public sealed class DeclaredAuthorizationRule : IArchitectureRule<DependencyBuil
                 var proven = endpoint.Authorization == DeclaredAuthorization.Undeclared;
                 var message = proven
                     ? $"Endpoint '{endpoint.Symbol}' in project '{endpoint.Project}' declares neither authorization nor anonymous access."
-                    : $"Endpoint '{endpoint.Symbol}' in project '{endpoint.Project}' depends on a route group whose authorization cannot be resolved statically.";
+                    : $"Endpoint '{endpoint.Symbol}' in project '{endpoint.Project}' depends on a route group whose authorization cannot be resolved " +
+                        $"statically.";
                 var remediation = proven
-                    ? "Add [Authorize], RequireAuthorization() or an explicit [AllowAnonymous]/AllowAnonymous() declaration. A runtime fallback policy is not inferred, so declare the intent in source."
-                    : "Declare authorization on the endpoint itself, create the group in the same method as its endpoints, or confirm the effective authorization with an integration test.";
+                    ? "Add [Authorize], RequireAuthorization() or an explicit [AllowAnonymous]/AllowAnonymous() declaration. A runtime fallback policy is " +
+                        "not inferred, so declare the intent in source."
+                    : "Declare authorization on the endpoint itself, create the group in the same method as its endpoints, or confirm the effective " +
+                        "authorization with an integration test.";
                 violations.Add(AspNetCoreEvaluation.Violation(Descriptor, module, endpoint.Project, endpoint.Symbol, message, remediation,
                     [new DiagnosticEvidence(message, endpoint.Location)],
                     proven ? ViolationClassification.Proven : ViolationClassification.RuntimeValidationRequired,

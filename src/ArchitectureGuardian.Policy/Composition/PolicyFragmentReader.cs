@@ -17,7 +17,8 @@ namespace ArchitectureGuardian.Policy.Composition;
 internal sealed class PolicyFragmentReader
 {
     /// <summary>The canonical rule IDs this engine evaluates.</summary>
-    internal static readonly string[] RuleIds = ["AG001", "AG002", "AG003", "AG004", "AG005", "AG006", "ASP001", "ASP002", "ASP003", "ASP004", "ASP005", "EF001", "EF002", "EF003",
+    internal static readonly string[] RuleIds = ["AG001", "AG002", "AG003", "AG004", "AG005", "AG006", "ASP001", "ASP002", "ASP003", "ASP004", "ASP005",
+        "EF001", "EF002", "EF003",
         "ABP001", "ABP002", "ABP003", "ABP004", "ABP005"];
 
     private static readonly Regex PackIdPattern = new("\\A[a-z][a-z0-9]*(-[a-z0-9]+)*\\z", RegexOptions.CultureInvariant);
@@ -174,14 +175,16 @@ internal sealed class PolicyFragmentReader
         if (schema is not YamlScalarNode { Value: "1", Style: ScalarStyle.Plain })
         {
             throw Error(schema.Start, "$.requires.policySchema",
-                $"Pack '{label}' targets policy schema '{(schema as YamlScalarNode)?.Value}', but this engine supports policy schema 1. Pin a pack version compatible with this release.");
+                $"Pack '{label}' targets policy schema '{(schema as YamlScalarNode)?.Value}', but this engine supports policy schema 1. Pin a pack version " +
+                    $"compatible with this release.");
         }
 
         var engine = SemanticVersion(fields["engine"], "$.requires.engine");
         if (ParseVersion(engine) > EngineVersion)
         {
             throw Error(fields["engine"].Start, "$.requires.engine",
-                $"Pack '{label}' requires Architecture Guardian {engine} or later, but this engine is {EngineVersion.ToString(3)}. Upgrade Architecture Guardian or pin an older pack version.");
+                $"Pack '{label}' requires Architecture Guardian {engine} or later, but this engine is {EngineVersion.ToString(3)}. Upgrade Architecture " +
+                    $"Guardian or pin an older pack version.");
         }
     }
 
@@ -338,7 +341,8 @@ internal sealed class PolicyFragmentReader
                 if (!RuleIds.Contains(id, StringComparer.Ordinal))
                 {
                     throw Error(key.Start, "$.rules." + id,
-                        $"Pack '{_fragment.PackId}@{_fragment.PackVersion}' requires rule '{id}', which this engine does not provide (AG001–AG006, ASP001–ASP005, EF001–EF003, ABP001–ABP005). Upgrade Architecture Guardian or pin a compatible pack version.");
+                        $"Pack '{_fragment.PackId}@{_fragment.PackVersion}' requires rule '{id}', which this engine does not provide (AG001–AG006, " +
+                            $"ASP001–ASP005, EF001–EF003, ABP001–ABP005). Upgrade Architecture Guardian or pin a compatible pack version.");
                 }
             }
         }
@@ -496,7 +500,8 @@ internal sealed class PolicyFragmentReader
             || segments.Any(segment => segment.Length == 0 || segment == "." || segment == ".." || segment.Any(char.IsControl)))
         {
             throw Error(node.Start, path,
-                "Use a pack directory relative to the root policy directory with '/' separators, such as packs/acme. Absolute paths, drive prefixes, '.', '..' and empty segments are unsupported.");
+                "Use a pack directory relative to the root policy directory with '/' separators, such as packs/acme. Absolute paths, drive prefixes, '.', " +
+                    "'..' and empty segments are unsupported.");
         }
 
         return value;

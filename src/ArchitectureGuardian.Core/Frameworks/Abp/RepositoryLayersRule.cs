@@ -36,7 +36,8 @@ public sealed class RepositoryLayersRule : IArchitectureRule<DependencyBuildResu
 
                 var violation = $"Type '{user}' in layer '{source.LayerId}' uses repository '{symbol}'.";
                 violations.Add(AbpEvaluation.Violation(Descriptor, source.ModuleId, project, user,
-                    $"{violation} Project '{project}' is outside the repository layers ({string.Join(", ", layers)}), so the access bypasses the application layer.",
+                    $"{violation} Project '{project}' is outside the repository layers ({string.Join(", ", layers)}), so the access bypasses the application " +
+                        $"layer.",
                     "Call an application service contract instead, or add the layer to abp.repositoryLayers if it is meant to own data access.",
                     group.Select(item => new DiagnosticEvidence(violation, item.Location)), ViolationClassification.Proven,
                     "repositoryLayers", layers, symbol));

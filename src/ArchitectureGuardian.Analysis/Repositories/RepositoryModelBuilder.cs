@@ -243,7 +243,8 @@ public sealed class RepositoryModelBuilder
         }
         catch (ArgumentException exception)
         {
-            throw new ArgumentException($"Path '{relative}' cannot be represented relative to the policy directory. Place the policy above every input, project and authored file-local source file. {exception.Message}", exception);
+            throw new ArgumentException($"Path '{relative}' cannot be represented relative to the policy directory. Place the policy above every input, " +
+                $"project and authored file-local source file. {exception.Message}", exception);
         }
     }
 }

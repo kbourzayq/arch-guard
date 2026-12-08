@@ -53,7 +53,8 @@ internal sealed partial class CompilerPolicy
                     if (assemblies.Any(name => !ForbiddenReferenceSemantics.IsAssemblyName(name))
                         || namespaces.Concat(allowed).Any(name => !ForbiddenReferenceSemantics.IsNamespaceName(name)))
                     {
-                        throw new ArgumentException("Invalid AG006 infrastructure assembly or namespace name; use exact simple names and dot-separated namespace identifiers without wildcards.");
+                        throw new ArgumentException("Invalid AG006 infrastructure assembly or namespace name; use exact simple names and dot-separated " +
+                            "namespace identifiers without wildcards.");
                     }
 
                     policy._infrastructure.Add(Required(element, "id"), (assemblies, namespaces, allowed));
@@ -133,7 +134,8 @@ internal sealed partial class CompilerPolicy
         }
     }
 
-    internal IEnumerable<(string Scope, string Kind, string Name)> InfrastructureRestrictions(string sourceAssembly, string targetAssembly, string targetNamespace)
+    internal IEnumerable<(string Scope, string Kind, string Name)> InfrastructureRestrictions(string sourceAssembly, string targetAssembly,
+        string targetNamespace)
     {
         var layer = _assemblies[sourceAssembly].Layer;
         var restrictions = _infrastructure[layer];
@@ -151,7 +153,8 @@ internal sealed partial class CompilerPolicy
         if (assemblies.Any(name => !ForbiddenReferenceSemantics.IsAssemblyName(name))
             || namespaces.Any(name => !ForbiddenReferenceSemantics.IsNamespaceName(name)))
         {
-            throw new ArgumentException("Invalid forbiddenAssemblies or forbiddenNamespaces; use exact simple names and dot-separated namespace identifiers without wildcards.");
+            throw new ArgumentException("Invalid forbiddenAssemblies or forbiddenNamespaces; use exact simple names and dot-separated namespace identifiers " +
+                "without wildcards.");
         }
 
         _restrictions.Add((element.Name == "Module" ? "modules." : "layers.") + Required(element, "id"), (assemblies, namespaces));

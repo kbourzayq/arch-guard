@@ -48,7 +48,8 @@ public static class ProposedPolicyYaml
     public static string Serialize(ArchitecturePolicy policy, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(policy);
-        var text = new StringBuilder("# REVIEW REQUIRED: proposed intentions, never an approved or active policy.\n# Inspect ownership and permissions, then validate and scan before manual adoption.\nversion: 1\nmodules:\n");
+        var text = new StringBuilder("# REVIEW REQUIRED: proposed intentions, never an approved or active policy.\n# Inspect ownership and permissions, then " +
+            "validate and scan before manual adoption.\nversion: 1\nmodules:\n");
         foreach (var module in policy.Modules)
         {
             text.Append("  - id: ").Append(Quote(module.Id)).Append('\n');
@@ -107,7 +108,8 @@ public static class ProposedPolicyYaml
     /// <summary>Writes modules, the layers the pack leaves to the policy, and the module rules, inheriting everything else.</summary>
     private static string Extending(ArchitecturePolicy policy, PolicyPackSuggestion pack)
     {
-        var text = new StringBuilder("# REVIEW REQUIRED: proposed intentions, never an approved or active policy.\n# Inspect ownership and permissions, then validate and scan before manual adoption.\n")
+        var text = new StringBuilder("# REVIEW REQUIRED: proposed intentions, never an approved or active policy.\n# Inspect ownership and permissions, then " +
+            "validate and scan before manual adoption.\n")
             .Append("# Extends the built-in ").Append(pack.Id).Append('@').Append(pack.Version)
             .Append(" pack, which supplies layer selectors, permissions, technology restrictions and its rule selections.\n")
             .Append("version: 1\nextends:\n  - pack: ").Append(pack.Id).Append("\n    version: ").Append(pack.Version).Append('\n');
@@ -184,7 +186,8 @@ public static class ProposedPolicyYaml
                 && (other.DomainInfrastructure?.ForbiddenAssemblies ?? []).SequenceEqual(layer.DomainInfrastructure?.ForbiddenAssemblies ?? [])
                 && (other.DomainInfrastructure?.AllowedNamespaces ?? []).SequenceEqual(layer.DomainInfrastructure?.AllowedNamespaces ?? []))
             && composed.SeverityPolicy.RuleSeverities.Count == candidate.SeverityPolicy.RuleSeverities.Count
-            && candidate.SeverityPolicy.RuleSeverities.All(pair => composed.SeverityPolicy.RuleSeverities.TryGetValue(pair.Key, out var severity) && severity == pair.Value)
+            && candidate.SeverityPolicy.RuleSeverities.All(pair => composed.SeverityPolicy.RuleSeverities.TryGetValue(pair.Key,
+                out var severity) && severity == pair.Value)
             && composed.Gate.FailOn == candidate.Gate.FailOn
             && composed.Gate.FailOnPotential == candidate.Gate.FailOnPotential
             && (composed.Abp?.RepositoryLayers ?? []).SequenceEqual(candidate.Abp?.RepositoryLayers ?? [])

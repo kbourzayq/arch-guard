@@ -58,7 +58,8 @@ public sealed class ReportTests
                 Assert.Equal("2.1.0", document.RootElement.GetProperty("version").GetString());
                 Assert.True(run.GetProperty("invocations")[0].GetProperty("executionSuccessful").GetBoolean());
                 var result = run.GetProperty("results").EnumerateArray().Single(item => item.GetProperty("level").GetString() == "note");
-                Assert.Equal("src/A%20%23%C3%A9%25.cs", result.GetProperty("locations")[0].GetProperty("physicalLocation").GetProperty("artifactLocation").GetProperty("uri").GetString());
+                Assert.Equal("src/A%20%23%C3%A9%25.cs",
+                    result.GetProperty("locations")[0].GetProperty("physicalLocation").GetProperty("artifactLocation").GetProperty("uri").GetString());
                 Assert.Single(result.GetProperty("relatedLocations").EnumerateArray());
                 var unlocated = run.GetProperty("results").EnumerateArray().Single(item => item.GetProperty("level").GetString() == "warning");
                 Assert.False(unlocated.TryGetProperty("locations", out _));
@@ -114,7 +115,8 @@ public sealed class ReportTests
             {
                 var absent = run.GetProperty("results")[2];
                 Assert.Equal("absent", absent.GetProperty("baselineState").GetString());
-                Assert.Equal(BaselineEntry.FromDiagnostic(removed).Fingerprint, absent.GetProperty("partialFingerprints").GetProperty("architectureGuardian/v1").GetString());
+                Assert.Equal(BaselineEntry.FromDiagnostic(removed).Fingerprint,
+                    absent.GetProperty("partialFingerprints").GetProperty("architectureGuardian/v1").GetString());
             }
         }
     }
@@ -174,7 +176,8 @@ public sealed class ReportTests
         var incomplete = new AnalysisResult(AnalysisStatus.Incomplete, issues: [new("gap", "Missing context")]);
         Assert.Throws<ArgumentException>(() => ReportSerializer.Serialize(incomplete, ReportFormat.Json, Path.GetTempPath(), true));
         var comparison = new BaselineComparison(complete, BaselineSnapshot.Capture(complete));
-        Assert.Throws<ArgumentException>(() => ReportSerializer.Serialize(new(AnalysisStatus.Completed), ReportFormat.Json, Path.GetTempPath(), true, comparison));
+        Assert.Throws<ArgumentException>(() => ReportSerializer.Serialize(new(AnalysisStatus.Completed), ReportFormat.Json, Path.GetTempPath(), true,
+            comparison));
         foreach (var path in new[] { "../outside.cs", "C:/outside.cs", "//server/share/outside.cs" })
         {
             Assert.Throws<ArgumentException>(() => ReportSerializer.Serialize(new(AnalysisStatus.Completed,
@@ -202,7 +205,8 @@ public sealed class ReportTests
             var failure = await Record.ExceptionAsync(() => ReportWriter.WriteAsync(directory, "new", TestContext.Current.CancellationToken));
             Assert.True(failure is IOException or UnauthorizedAccessException, failure?.ToString());
             Assert.True(Directory.Exists(directory));
-            await Assert.ThrowsAnyAsync<IOException>(() => ReportWriter.WriteAsync(Path.Combine(root, "missing", "report"), "new", TestContext.Current.CancellationToken));
+            await Assert.ThrowsAnyAsync<IOException>(() => ReportWriter.WriteAsync(Path.Combine(root, "missing", "report"), "new",
+                TestContext.Current.CancellationToken));
             Assert.Empty(Directory.GetFiles(root, "*.tmp"));
             Assert.Single(Directory.GetFiles(root));
         }

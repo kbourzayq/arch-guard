@@ -18,7 +18,9 @@ public sealed class PolicyTests
     [Fact]
     public void Domain_infrastructure_configuration_snapshots_explicit_names()
     {
-        var yaml = ValidYaml.Replace("id: Application", "id: Application\n    domainInfrastructure:\n      forbiddenAssemblies: [Legacy.Data]\n      forbiddenNamespaces: [System.Data]\n      allowedNamespaces: [System.Data.Contracts]", StringComparison.Ordinal);
+        var yaml = ValidYaml.Replace("id: Application",
+            "id: Application\n    domainInfrastructure:\n      forbiddenAssemblies: [Legacy.Data]\n      forbiddenNamespaces: [System.Data]\n      " +
+            "allowedNamespaces: [System.Data.Contracts]", StringComparison.Ordinal);
         var policy = new YamlPolicyLoader().Parse(yaml, cancellationToken: TestContext.Current.CancellationToken);
         var restrictions = policy.Layers.Single(layer => layer.Id == "Application").DomainInfrastructure!;
         Assert.Equal(new[] { "Legacy.Data" }, restrictions.ForbiddenAssemblies);
@@ -43,7 +45,8 @@ public sealed class PolicyTests
     public void Invalid_domain_infrastructure_configuration_is_rejected(string fields)
     {
         var yaml = ValidYaml.Replace("id: Application", "id: Application\n    domainInfrastructure:\n      " + fields, StringComparison.Ordinal);
-        var exception = Assert.Throws<PolicyConfigurationException>(() => new YamlPolicyLoader().Parse(yaml, cancellationToken: TestContext.Current.CancellationToken));
+        var exception = Assert.Throws<PolicyConfigurationException>(() => new YamlPolicyLoader().Parse(yaml,
+            cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("domainInfrastructure", exception.Message);
     }
 
@@ -106,7 +109,8 @@ public sealed class PolicyTests
     [Fact]
     public void Whole_module_permissions_require_an_explicit_module_reference()
     {
-        var policy = new YamlPolicyLoader().Parse(ValidYaml.Replace("contract:Billing/api", "module:Billing", StringComparison.Ordinal), cancellationToken: TestContext.Current.CancellationToken);
+        var policy = new YamlPolicyLoader().Parse(ValidYaml.Replace("contract:Billing/api", "module:Billing", StringComparison.Ordinal),
+            cancellationToken: TestContext.Current.CancellationToken);
         var resolved = new ResolvedPolicy(policy, ProjectPaths);
 
         Assert.True(resolved.AllowsModuleDependency(ProjectPaths[0], ProjectPaths[2]));
@@ -206,7 +210,8 @@ public sealed class PolicyTests
     [Fact]
     public void Errors_retain_exact_field_positions()
     {
-        var exception = Assert.Throws<PolicyConfigurationException>(() => new YamlPolicyLoader().Parse("version: 1\nunknown: true", cancellationToken: TestContext.Current.CancellationToken));
+        var exception = Assert.Throws<PolicyConfigurationException>(() => new YamlPolicyLoader().Parse("version: 1\nunknown: true",
+            cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(2, exception.Location.StartLine);
         Assert.Equal(1, exception.Location.StartColumn);
@@ -223,7 +228,8 @@ public sealed class PolicyTests
         Assert.Throws<ArgumentException>(() => new ResolvedPolicy(policy, ProjectPaths.Append(ProjectPaths[0])));
         Assert.Throws<ArgumentException>(() => new ResolvedPolicy(policy, ProjectPaths.Append("extra.csproj")));
         Assert.Throws<ArgumentException>(() => new ResolvedPolicy(policy, ProjectPaths.Skip(1)));
-        var overlap = loader.Parse(ValidYaml.Replace("src/Orders/*.csproj", "src/**/*.csproj", StringComparison.Ordinal), cancellationToken: TestContext.Current.CancellationToken);
+        var overlap = loader.Parse(ValidYaml.Replace("src/Orders/*.csproj", "src/**/*.csproj", StringComparison.Ordinal),
+            cancellationToken: TestContext.Current.CancellationToken);
         Assert.Contains("exactly one", Assert.Throws<ArgumentException>(() => new ResolvedPolicy(overlap, ProjectPaths)).Message);
         var foreignContract = loader.Parse(ValidYaml.Replace("projects: [\"src/Billing/Billing.Contracts.csproj\"]",
             "projects: [\"src/Orders/Orders.Application.csproj\"]", StringComparison.Ordinal), cancellationToken: TestContext.Current.CancellationToken);
@@ -261,7 +267,8 @@ public sealed class PolicyTests
         Assert.Equal(RuleCatalog.All.Select(rule => rule.Id).Order(), repositoryPolicy.SeverityPolicy.RuleSeverities.Keys.Order());
         Assert.Equal("Reporting", resolved.Projects["src/ArchitectureGuardian.Reporting/ArchitectureGuardian.Reporting.csproj"].LayerId);
         Assert.Equal("Mcp", resolved.Projects["src/ArchitectureGuardian.Mcp/ArchitectureGuardian.Mcp.csproj"].LayerId);
-        var example = await loader.LoadAsync(Path.Combine(root, "docs", "examples", "modular-monolith", "architecture.guardian.yaml"), TestContext.Current.CancellationToken);
+        var example = await loader.LoadAsync(Path.Combine(root, "docs", "examples", "modular-monolith", "architecture.guardian.yaml"),
+            TestContext.Current.CancellationToken);
         Assert.Equal(3, new ResolvedPolicy(example, ProjectPaths).Projects.Count);
     }
 
@@ -270,7 +277,8 @@ public sealed class PolicyTests
     public async Task Loading_preserves_io_failures_and_cancellation()
     {
         var loader = new YamlPolicyLoader();
-        await Assert.ThrowsAsync<FileNotFoundException>(() => loader.LoadAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".yaml"), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => loader.LoadAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".yaml"),
+            TestContext.Current.CancellationToken));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => loader.Parse(ValidYaml, cancellationToken: cancellation.Token));
@@ -282,7 +290,8 @@ public sealed class PolicyTests
     [Fact]
     public async Task Rule_selection_and_severity_are_separate_from_discovery()
     {
-        var policy = new YamlPolicyLoader().Parse(ValidYaml.Replace("  AG002: error\n", "", StringComparison.Ordinal), cancellationToken: TestContext.Current.CancellationToken);
+        var policy = new YamlPolicyLoader().Parse(ValidYaml.Replace("  AG002: error\n", "", StringComparison.Ordinal),
+            cancellationToken: TestContext.Current.CancellationToken);
         var first = new FindingRule(RuleCatalog.ModuleDependencies);
         var excluded = new FindingRule(RuleCatalog.ModuleCycles);
         var selected = policy.SelectRules<string>([excluded, first]);
@@ -338,7 +347,8 @@ public sealed class PolicyTests
     public void Forbidden_references_are_explicit_immutable_policy_data()
     {
         var yaml = ValidYaml.Replace("allowedDependencies: [\"contract:Billing/api\"]",
-            "allowedDependencies: [\"contract:Billing/api\"]\n    forbiddenAssemblies: [Forbidden.Library]\n    forbiddenNamespaces: [System.Net]", StringComparison.Ordinal)
+            "allowedDependencies: [\"contract:Billing/api\"]\n    forbiddenAssemblies: [Forbidden.Library]\n    forbiddenNamespaces: [System.Net]",
+                StringComparison.Ordinal)
             .Replace("allowedDependencies: [Contracts]", "allowedDependencies: [Contracts]\n    forbiddenNamespaces: [System.Data]", StringComparison.Ordinal);
         var policy = new YamlPolicyLoader().Parse(yaml, cancellationToken: TestContext.Current.CancellationToken);
         var orders = policy.Modules.Single(module => module.Id == "Orders");
@@ -351,7 +361,8 @@ public sealed class PolicyTests
         names.Clear();
         Assert.Single(module.ForbiddenNamespaces);
         Assert.Throws<NotSupportedException>(() => ((IList<string>)module.ForbiddenNamespaces).Clear());
-        Assert.All(new YamlPolicyLoader().Parse(ValidYaml, cancellationToken: TestContext.Current.CancellationToken).Modules, item => Assert.Empty(item.ForbiddenNamespaces));
+        Assert.All(new YamlPolicyLoader().Parse(ValidYaml, cancellationToken: TestContext.Current.CancellationToken).Modules,
+            item => Assert.Empty(item.ForbiddenNamespaces));
     }
 
     /// <summary>Rejects ambiguous patterns, malformed identities, duplicates and non-array restriction fields.</summary>
@@ -368,7 +379,8 @@ public sealed class PolicyTests
     public void Invalid_reference_restrictions_are_actionable(string field)
     {
         var yaml = ValidYaml.Replace("allowedDependencies: [\"contract:Billing/api\"]", field, StringComparison.Ordinal);
-        var error = Assert.Throws<PolicyConfigurationException>(() => new YamlPolicyLoader().Parse(yaml, cancellationToken: TestContext.Current.CancellationToken));
+        var error = Assert.Throws<PolicyConfigurationException>(() => new YamlPolicyLoader().Parse(yaml,
+            cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("modules", error.Message);
     }
 

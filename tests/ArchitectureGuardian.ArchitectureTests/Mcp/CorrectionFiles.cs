@@ -81,7 +81,8 @@ internal sealed class CorrectionFiles : IDisposable
         return result;
     }
 
-    private Dictionary<string, byte[]> Snapshot() => Inputs(Root).ToDictionary(path => Path.GetRelativePath(Root, path), File.ReadAllBytes, StringComparer.Ordinal);
+    private Dictionary<string, byte[]> Snapshot() => Inputs(Root).ToDictionary(path => Path.GetRelativePath(Root, path), File.ReadAllBytes,
+        StringComparer.Ordinal);
 
     private static IEnumerable<string> Inputs(string root) => Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
         .Where(path => !Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"));

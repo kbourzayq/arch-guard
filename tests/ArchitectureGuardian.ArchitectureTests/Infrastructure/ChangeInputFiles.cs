@@ -38,7 +38,8 @@ internal sealed class ChangeInputFiles : IDisposable
         Write("Directory.Build.targets", "<Project />");
         foreach (var name in new[] { "App", "Library" })
         {
-            Write(name + "/" + name + ".csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+            Write(name + "/" + name + ".csproj",
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
         }
 
         Write("App/Existing.cs", "public class Existing { }");

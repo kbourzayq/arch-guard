@@ -27,7 +27,11 @@ public sealed class ChangeSnapshotSafetyTests
     {
         using var fixture = new ChangeInputFiles();
         if (scenario == "policy") { fixture.Write("policy.yaml", "version: 99"); }
-        if (scenario == "packages") { fixture.Write("Directory.Build.targets", "<Project><ItemGroup><PackageReference Include=\"Archguard.Tests.DoesNotExist\" Version=\"1.0.0\" /></ItemGroup></Project>"); }
+        if (scenario == "packages")
+        {
+            fixture.Write("Directory.Build.targets",
+            "<Project><ItemGroup><PackageReference Include=\"Archguard.Tests.DoesNotExist\" Version=\"1.0.0\" /></ItemGroup></Project>");
+        }
         await fixture.Initialize();
         if (scenario == "policy") { fixture.Write("policy.yaml", ChangeInputFiles.Policy); }
         if (scenario == "candidate-policy") { fixture.Write("policy.yaml", "version: 99"); }
@@ -119,7 +123,8 @@ public sealed class ChangeSnapshotSafetyTests
         {
             using (var writer = new StreamWriter(package.CreateEntry(packageId + ".nuspec").Open()))
             {
-                writer.Write($"<package><metadata><id>{packageId}</id><version>1.0.0</version><authors>Tests</authors><description>Source isolation fixture.</description></metadata></package>");
+                writer.Write($"<package><metadata><id>{packageId}</id><version>1.0.0</version><authors>Tests</authors><description>Source isolation " +
+                    $"fixture.</description></metadata></package>");
             }
             package.CreateEntry("lib/net10.0/_._");
         }

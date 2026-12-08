@@ -25,15 +25,18 @@ public sealed class DiscoveryServiceTests(WorkspaceFixture fixture) : IClassFixt
         try
         {
             await File.WriteAllTextAsync(policyPath, "not: an approved policy", TestContext.Current.CancellationToken);
-            var result = await new DiscoveryService().DiscoverAsync(new(Path.Combine(root, "ModularMonolith.slnx"), true, "Release"), root, TestContext.Current.CancellationToken);
+            var result = await new DiscoveryService().DiscoverAsync(new(Path.Combine(root, "ModularMonolith.slnx"), true, "Release"), root,
+                TestContext.Current.CancellationToken);
             AssertComplete(result);
             Assert.Equal(5, result.Observations.Inventory!.Projects.Count);
-            Assert.Equal("Company.Billing.Messages", result.Observations.Inventory.Projects.Single(project => project.Name == "Billing.Contracts").Assembly.Name);
+            Assert.Equal("Company.Billing.Messages",
+                result.Observations.Inventory.Projects.Single(project => project.Name == "Billing.Contracts").Assembly.Name);
             Assert.Equal(5, result.Contexts.Count);
             Assert.All(result.Contexts, context => { Assert.Equal("Release", context.Configuration); Assert.Equal("net10.0", context.Framework); });
             Assert.NotNull(result.Proposal.Policy);
             Assert.Contains(result.Compliance!.Diagnostics, diagnostic => diagnostic.RuleId == "AG001");
-            Assert.Contains(result.Observations.Graph!.Edges, edge => edge.Kind == DependencyKind.Project && edge.Evidence.Any(evidence => evidence.ProjectReference is not null));
+            Assert.Contains(result.Observations.Graph!.Edges,
+                edge => edge.Kind == DependencyKind.Project && edge.Evidence.Any(evidence => evidence.ProjectReference is not null));
             Assert.Contains(result.Observations.Graph.Nodes, node => node.Kind == DependencyKind.Assembly && node.ProjectPath is null);
             Assert.Equal("not: an approved policy", await File.ReadAllTextAsync(policyPath, TestContext.Current.CancellationToken));
         }
@@ -73,8 +76,10 @@ public sealed class DiscoveryServiceTests(WorkspaceFixture fixture) : IClassFixt
         var release = await DiscoverAsync("App/App.csproj", "Release");
         AssertComplete(debug);
         AssertComplete(release);
-        Assert.Contains(debug.Observations.Inventory!.Projects.SelectMany(project => project.Assembly.Namespaces).SelectMany(ns => ns.Types), type => type.MetadataName == "App.DebugContract");
-        Assert.Contains(release.Observations.Inventory!.Projects.SelectMany(project => project.Assembly.Namespaces).SelectMany(ns => ns.Types), type => type.MetadataName == "App.ReleaseContract");
+        Assert.Contains(debug.Observations.Inventory!.Projects.SelectMany(project => project.Assembly.Namespaces).SelectMany(ns => ns.Types),
+            type => type.MetadataName == "App.DebugContract");
+        Assert.Contains(release.Observations.Inventory!.Projects.SelectMany(project => project.Assembly.Namespaces).SelectMany(ns => ns.Types),
+            type => type.MetadataName == "App.ReleaseContract");
         Assert.All(debug.Contexts, item => Assert.Equal("Debug", item.Configuration));
         Assert.All(release.Contexts, item => Assert.Equal("Release", item.Configuration));
     }
@@ -100,7 +105,8 @@ public sealed class DiscoveryServiceTests(WorkspaceFixture fixture) : IClassFixt
     {
         var result = await DiscoverAsync("GeneratorConsumer/GeneratorConsumer.csproj");
         AssertComplete(result);
-        Assert.Contains(result.Observations.Inventory!.Projects.SelectMany(project => project.Assembly.Namespaces).SelectMany(ns => ns.Types), type => type.GeneratedFile is not null);
+        Assert.Contains(result.Observations.Inventory!.Projects.SelectMany(project => project.Assembly.Namespaces).SelectMany(ns => ns.Types),
+            type => type.GeneratedFile is not null);
         Assert.NotEmpty(result.Observations.Graph!.Edges);
     }
 
@@ -134,12 +140,15 @@ public sealed class DiscoveryServiceTests(WorkspaceFixture fixture) : IClassFixt
         Assert.Single(result.Contexts);
         Assert.Equal("Shop.Domain.csproj", Assert.Single(result.Observations.Inventory!.Projects).Id);
         Assert.Equal(4, result.StaticProjects.Count);
-        Assert.Equal(new[] { "static-project-outside-root", "static-project-unavailable", "static-project-unreadable" }, result.StaticIssues.Select(issue => issue.Code));
+        Assert.Equal(new[] { "static-project-outside-root", "static-project-unavailable", "static-project-unreadable" },
+            result.StaticIssues.Select(issue => issue.Code));
         Assert.Empty(result.Observations.Issues);
 
         // When the outside reference becomes active, evaluated normalization must still reject it.
         await File.WriteAllTextAsync(outsideProject, "<Project Sdk=\"Microsoft.NET.Sdk\" />", TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(project, "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include=\"../InactiveOutside/Inactive.csproj\" /></ItemGroup></Project>", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(project,
+            "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><ProjectReference Include=\"../InactiveOutside/Inactive.csproj\" /></ItemGroup></Project>",
+            TestContext.Current.CancellationToken);
         await fixture.RestoreAsync(project);
         var active = await new DiscoveryService().DiscoverAsync(new(project, true, "Release"), root, TestContext.Current.CancellationToken);
         Assert.Equal(AnalysisStatus.Incomplete, active.Status);
@@ -157,7 +166,8 @@ public sealed class DiscoveryServiceTests(WorkspaceFixture fixture) : IClassFixt
             "$([System.IO.File]::WriteAllText('" + sentinel + "', 'executed'))")))).Save(targets);
         try
         {
-            var result = await new DiscoveryService().DiscoverAsync(new(Path.Combine(fixture.Root, "Fixture.slnx")), fixture.Root, TestContext.Current.CancellationToken);
+            var result = await new DiscoveryService().DiscoverAsync(new(Path.Combine(fixture.Root, "Fixture.slnx")), fixture.Root,
+                TestContext.Current.CancellationToken);
             Assert.Equal(AnalysisStatus.Incomplete, result.Status);
             Assert.Empty(result.Contexts);
             Assert.Equal(2, result.StaticProjects.Count);
@@ -189,7 +199,8 @@ public sealed class DiscoveryServiceTests(WorkspaceFixture fixture) : IClassFixt
     }
 
     private Task<DiscoveryResult> DiscoverAsync(string input, string configuration = "Debug", string? framework = null) =>
-        new DiscoveryService().DiscoverAsync(new(Path.Combine(fixture.Root, input), true, configuration, framework), fixture.Root, TestContext.Current.CancellationToken);
+        new DiscoveryService().DiscoverAsync(new(Path.Combine(fixture.Root, input), true, configuration, framework), fixture.Root,
+            TestContext.Current.CancellationToken);
 
     private static void AssertComplete(DiscoveryResult result) => Assert.True(result.Status == AnalysisStatus.Completed,
         string.Join(Environment.NewLine, result.Observations.Issues.Select(issue => issue.Code + ": " + issue.Message)));

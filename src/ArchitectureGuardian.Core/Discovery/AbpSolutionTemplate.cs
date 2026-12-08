@@ -38,7 +38,8 @@ public static class AbpSolutionTemplate
         ]);
 
     /// <summary>Gets the rules the pack selects and their default severities.</summary>
-    public static IReadOnlyDictionary<string, DiagnosticSeverity> Rules { get; } = new ReadOnlyDictionary<string, DiagnosticSeverity>(new Dictionary<string, DiagnosticSeverity>(StringComparer.Ordinal)
+    public static IReadOnlyDictionary<string, DiagnosticSeverity> Rules { get; } = new ReadOnlyDictionary<string, DiagnosticSeverity>(new Dictionary<string,
+        DiagnosticSeverity>(StringComparer.Ordinal)
     {
         ["AG002"] = DiagnosticSeverity.Error,
         ["AG006"] = DiagnosticSeverity.Error,

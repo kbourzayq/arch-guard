@@ -18,7 +18,18 @@ public sealed class StdioServerTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         try
         {
-            await Send(process, new { jsonrpc = "2.0", id = 1, method = "initialize", @params = new { protocolVersion = "2025-11-25", capabilities = new { roots = new { listChanged = true } }, clientInfo = new { name = "guardian-test", version = "1.0" } } });
+            await Send(process, new
+            {
+                jsonrpc = "2.0",
+                id = 1,
+                method = "initialize",
+                @params = new
+                {
+                    protocolVersion = "2025-11-25",
+                    capabilities = new { roots = new { listChanged = true } },
+                    clientInfo = new { name = "guardian-test", version = "1.0" }
+                }
+            });
             using var initialized = await Read(process, timeout.Token);
             var result = initialized.RootElement.GetProperty("result");
             Assert.Equal("2025-11-25", result.GetProperty("protocolVersion").GetString());
@@ -30,7 +41,8 @@ public sealed class StdioServerTests
             await Send(process, new { jsonrpc = "2.0", id = 2, method = "tools/list" });
             using var listed = await Read(process, timeout.Token);
             var tools = listed.RootElement.GetProperty("result").GetProperty("tools").EnumerateArray().ToArray();
-            Assert.Equal(new[] { "analyze_changes", "analyze_solution", "explain_violation", "get_architecture", "list_rules" }, tools.Select(tool => tool.GetProperty("name").GetString()).Order());
+            Assert.Equal(new[] { "analyze_changes", "analyze_solution", "explain_violation", "get_architecture", "list_rules" },
+                tools.Select(tool => tool.GetProperty("name").GetString()).Order());
             Assert.All(tools, tool =>
             {
                 Assert.True(tool.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean());
@@ -92,7 +104,18 @@ public sealed class StdioServerTests
         var error = process.StandardError.ReadToEndAsync(timeout.Token);
         try
         {
-            await Send(process, new { jsonrpc = "2.0", id = 1, method = "initialize", @params = new { protocolVersion = "2025-11-25", capabilities = new { }, clientInfo = new { name = "guardian-git-test", version = "1.0" } } });
+            await Send(process, new
+            {
+                jsonrpc = "2.0",
+                id = 1,
+                method = "initialize",
+                @params = new
+                {
+                    protocolVersion = "2025-11-25",
+                    capabilities = new { },
+                    clientInfo = new { name = "guardian-git-test", version = "1.0" }
+                }
+            });
             using var initialized = await Read(process, timeout.Token);
             Assert.True(initialized.RootElement.TryGetProperty("result", out _));
             await Send(process, new { jsonrpc = "2.0", method = "notifications/initialized" });
@@ -103,7 +126,17 @@ public sealed class StdioServerTests
                     jsonrpc = "2.0",
                     id,
                     method = "tools/call",
-                    @params = new { name = "analyze_changes", arguments = new { inputPath = "Input.slnx", policyPath = "policy.yaml", baseReference = "archguard-missing-ref", scope = "solution" } }
+                    @params = new
+                    {
+                        name = "analyze_changes",
+                        arguments = new
+                        {
+                            inputPath = "Input.slnx",
+                            policyPath = "policy.yaml",
+                            baseReference = "archguard-missing-ref",
+                            scope = "solution"
+                        }
+                    }
                 });
                 using var response = await Read(process, timeout.Token);
                 var result = response.RootElement.GetProperty("result").GetProperty("structuredContent");

@@ -88,11 +88,14 @@ public sealed class AnalysisToolTests
         var inputPath = Path.Combine(root, "Input.slnx");
         var appProject = Path.Combine(root, "App", "App.csproj");
         await File.WriteAllTextAsync(appProject, (await File.ReadAllTextAsync(appProject, TestContext.Current.CancellationToken)).Replace("</Project>",
-            "<ItemGroup><ProjectReference Include=\"../Library/Library.csproj\" /></ItemGroup></Project>", StringComparison.Ordinal), TestContext.Current.CancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(root, "Library", "Target.cs"), "namespace Library; public class Target { }", TestContext.Current.CancellationToken);
+            "<ItemGroup><ProjectReference Include=\"../Library/Library.csproj\" /></ItemGroup></Project>", StringComparison.Ordinal),
+                TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(root, "Library", "Target.cs"), "namespace Library; public class Target { }",
+            TestContext.Current.CancellationToken);
         var source = Path.Combine(root, "App", "Use.cs");
         await File.WriteAllTextAsync(source, "public class Use : Library.Target { }", TestContext.Current.CancellationToken);
-        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), "restore", inputPath, "--source", root, "--disable-parallel", "--disable-build-servers");
+        var restore = await Repository.Dotnet(TimeSpan.FromSeconds(60), "restore", inputPath, "--source", root, "--disable-parallel",
+            "--disable-build-servers");
         Assert.True(restore.ExitCode == 0, restore.Output + restore.Error);
         await ToolRegistrationTests.WithServer(async (client, token) =>
         {
@@ -110,14 +113,16 @@ public sealed class AnalysisToolTests
             Assert.Equal("completed", result.GetProperty("status").GetString());
             Assert.Equal("passed", result.GetProperty("gateOutcome").GetString());
             Assert.Equal(shared.Diagnostics.Count, result.GetProperty("counts").GetProperty("total").GetInt32());
-            Assert.Equal(shared.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Warning), result.GetProperty("counts").GetProperty("warning").GetInt32());
+            Assert.Equal(shared.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Warning),
+                result.GetProperty("counts").GetProperty("warning").GetInt32());
             var diagnostic = Assert.Single(result.GetProperty("diagnostics").EnumerateArray());
             var finding = Assert.Single(shared.Diagnostics);
             Assert.Equal(finding.Id, diagnostic.GetProperty("id").GetString());
             Assert.Equal("AG001", diagnostic.GetProperty("ruleId").GetString());
             Assert.Equal(finding.Message, diagnostic.GetProperty("message").GetString());
             Assert.Equal(finding.Evidence.Count, diagnostic.GetProperty("evidence").GetArrayLength());
-            Assert.Contains(diagnostic.GetProperty("evidence").EnumerateArray(), evidence => evidence.GetProperty("location").ValueKind == JsonValueKind.Object);
+            Assert.Contains(diagnostic.GetProperty("evidence").EnumerateArray(),
+                evidence => evidence.GetProperty("location").ValueKind == JsonValueKind.Object);
             Assert.Equal(finding.Remediation, diagnostic.GetProperty("remediation").GetString());
             Assert.Equal(finding.DocumentationUrl.AbsoluteUri, diagnostic.GetProperty("documentationUrl").GetString());
             Assert.Equal("App", diagnostic.GetProperty("target").GetProperty("module").GetString());
@@ -178,7 +183,8 @@ public sealed class AnalysisToolTests
         var tools = new AnalysisTools(new WorkspaceFiles(options, new YamlPolicyLoader()), options);
         var token = new CancellationToken(true);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tools.AnalyzeSolutionAsync("missing", "missing", cancellationToken: token));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tools.AnalyzeChangesAsync("missing", "missing", "HEAD", "solution", cancellationToken: token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tools.AnalyzeChangesAsync("missing", "missing", "HEAD", "solution",
+            cancellationToken: token));
     }
 
     private static Dictionary<string, object?> Arguments() => new() { ["inputPath"] = "Input.slnx", ["policyPath"] = "policy.yaml" };

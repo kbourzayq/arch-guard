@@ -44,7 +44,8 @@ public abstract class OnboardingWorkflowTests
                     var arguments = Arguments();
                     arguments["policyPath"] = policy;
                     using var rules = Parse(await fixture.Call(client, "list_rules", new() { ["policyPath"] = policy }, token));
-                    Assert.Equal("AG001", Assert.Single(rules.RootElement.GetProperty("rules").EnumerateArray(), rule => rule.GetProperty("selected").GetBoolean()).GetProperty("id").GetString());
+                    Assert.Equal("AG001", Assert.Single(rules.RootElement.GetProperty("rules").EnumerateArray(),
+                        rule => rule.GetProperty("selected").GetBoolean()).GetProperty("id").GetString());
                     using var architecture = Parse(await fixture.Call(client, "get_architecture", arguments, token));
                     var response = Parse(await fixture.Call(client, "analyze_solution", arguments, token));
                     Assert.Equal(complete, response.RootElement.GetProperty("status").GetString() == "completed");
@@ -52,10 +53,13 @@ public abstract class OnboardingWorkflowTests
                     return response;
                 }
 
-                var common = new[] { Path.Combine(fixture.Root, "Correction.slnx"), "--policy", Path.Combine(fixture.Root, policy), "--configuration", "Release", "--trusted" };
-                var inspection = await Repository.Dotnet(TimeSpan.FromSeconds(60), [Path.Combine(AppContext.BaseDirectory, "ArchitectureGuardian.Cli.dll"), "inspect", .. common]);
+                var common = new[] { Path.Combine(fixture.Root, "Correction.slnx"), "--policy", Path.Combine(fixture.Root, policy), "--configuration",
+                    "Release", "--trusted" };
+                var inspection = await Repository.Dotnet(TimeSpan.FromSeconds(60), [Path.Combine(AppContext.BaseDirectory, "ArchitectureGuardian.Cli.dll"),
+                    "inspect", .. common]);
                 Assert.Equal(complete ? 0 : 2, inspection.ExitCode);
-                var result = await Repository.Dotnet(TimeSpan.FromSeconds(60), [Path.Combine(AppContext.BaseDirectory, "ArchitectureGuardian.Cli.dll"), "scan", .. common, "--format", "json"]);
+                var result = await Repository.Dotnet(TimeSpan.FromSeconds(60), [Path.Combine(AppContext.BaseDirectory, "ArchitectureGuardian.Cli.dll"), "scan",
+                    .. common, "--format", "json"]);
                 Assert.True(result.ExitCode == (complete ? passed ? 0 : 1 : 2), result.Output + result.Error);
                 var json = JsonDocument.Parse(result.Output);
                 Assert.Equal(complete, json.RootElement.GetProperty("status").GetString() == "completed");

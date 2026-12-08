@@ -65,7 +65,8 @@ public sealed class ChangeAnalysisTests
             Assert.Equal("completed", json.RootElement.GetProperty("status").GetString());
             Assert.Equal("failed", json.RootElement.GetProperty("gateOutcome").GetString());
             Assert.Equal(changes.BaseCommit, json.RootElement.GetProperty("comparison").GetProperty("baseCommit").GetString());
-            Assert.Equal(expected.New.Select(item => item.Id), json.RootElement.GetProperty("comparison").GetProperty("new").EnumerateArray().Select(item => item.GetString()));
+            Assert.Equal(expected.New.Select(item => item.Id),
+                json.RootElement.GetProperty("comparison").GetProperty("new").EnumerateArray().Select(item => item.GetString()));
         }, root: fixture.Root, trusted: true);
         Assert.Equal(status, await fixture.Git("status", "--porcelain=v1", "-z"));
         Assert.Equal(index, File.ReadAllBytes(Path.Combine(fixture.Root, ".git", "index")));

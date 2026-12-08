@@ -14,7 +14,8 @@ public sealed class PolicyProposalTests
     [Fact]
     public void Conventional_roles_produce_directional_permissions_and_reviewable_contracts()
     {
-        var projects = new[] { Project("Shop.Domain"), Project("Shop.Application"), Project("Shop.Infrastructure"), Project("Shop.Contracts"), Project("Orders.Application") };
+        var projects = new[] { Project("Shop.Domain"), Project("Shop.Application"), Project("Shop.Infrastructure"), Project("Shop.Contracts"),
+            Project("Orders.Application") };
         var proposal = new PolicyProposalBuilder().Build(Observed(projects), TestContext.Current.CancellationToken);
         Assert.NotNull(proposal.Policy);
         var resolved = new ResolvedPolicy(proposal.Policy, projects.Select(project => project.Id));
@@ -26,7 +27,8 @@ public sealed class PolicyProposalTests
         Assert.False(resolved.AllowsLayerDependency("src/Shop.Domain.csproj", "src/Shop.Infrastructure.csproj"));
         Assert.False(resolved.AllowsModuleDependency("src/Orders.Application.csproj", "src/Shop.Contracts.csproj"));
         Assert.All(proposal.Policy.Modules, module => Assert.Empty(module.AllowedDependencies));
-        Assert.Equal(new[] { "AG001", "AG002", "AG003", "AG004", "AG005", "AG006" }, proposal.Policy.SeverityPolicy.RuleSeverities.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { "AG001", "AG002", "AG003", "AG004", "AG005", "AG006" },
+            proposal.Policy.SeverityPolicy.RuleSeverities.Keys.Order(StringComparer.Ordinal));
         Assert.NotEmpty(proposal.Policy.Layers.Single(layer => layer.Id == "Domain").DomainInfrastructure!.ForbiddenNamespaces);
         Assert.Contains(proposal.Inferences, item => item.Kind == "style" && item.Subject == "Clean Architecture");
         Assert.Contains(proposal.Inferences, item => item.Kind == "style" && item.Subject == "Modular Monolith");
@@ -64,7 +66,8 @@ public sealed class PolicyProposalTests
     [Fact]
     public void Feature_namespaces_are_evidence_not_namespace_ownership()
     {
-        var proposal = new PolicyProposalBuilder().Build(Observed([Project("Shop.Application", "Shop.Application.Features.Orders")]), TestContext.Current.CancellationToken);
+        var proposal = new PolicyProposalBuilder().Build(Observed([Project("Shop.Application", "Shop.Application.Features.Orders")]),
+            TestContext.Current.CancellationToken);
         Assert.Contains(proposal.Inferences, item => item.Subject == "Vertical Slice" && item.Confidence == "low");
         Assert.Contains(proposal.Questions, question => question.Contains("Namespace/feature slices", StringComparison.Ordinal));
         Assert.Equal("src/Shop.Application.csproj", Assert.Single(proposal.Ownership).ProjectPath);

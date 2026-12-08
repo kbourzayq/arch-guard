@@ -39,8 +39,10 @@ public sealed class ArchitectureToolTests
             Assert.Equal("not-loaded", result.GetProperty("inventoryStatus").GetString());
             var rules = result.GetProperty("rules").EnumerateArray().ToArray();
             Assert.Equal(19, rules.Length);
-            Assert.Equal(["ABP001", "ABP002", "ABP003", "ABP004", "ABP005"], rules.Select(rule => rule.GetProperty("id").GetString()!).Where(id => id.StartsWith("ABP", StringComparison.Ordinal)));
-            Assert.Equal(["EF001", "EF002", "EF003"], rules.Select(rule => rule.GetProperty("id").GetString()!).Where(id => id.StartsWith("EF", StringComparison.Ordinal)));
+            Assert.Equal(["ABP001", "ABP002", "ABP003", "ABP004", "ABP005"],
+                rules.Select(rule => rule.GetProperty("id").GetString()!).Where(id => id.StartsWith("ABP", StringComparison.Ordinal)));
+            Assert.Equal(["EF001", "EF002", "EF003"], rules.Select(rule => rule.GetProperty("id").GetString()!).Where(id => id.StartsWith("EF",
+                StringComparison.Ordinal)));
             var policy = await new YamlPolicyLoader().LoadAsync(Path.Combine(fixture.Root, "policy.yaml"), token);
             Assert.All(rules, rule =>
             {
@@ -57,7 +59,8 @@ public sealed class ArchitectureToolTests
         }, root: fixture.Root);
     }
 
-    /// <summary>Real workspace normalization resolves contracts/constraints, retains partial findings and validates complete ownership before filtering.</summary>
+    /// <summary>Real workspace normalization resolves contracts/constraints, retains partial findings and validates complete ownership before
+    /// filtering.</summary>
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Architecture_preserves_shared_resolution_and_coverage_under_filters()
@@ -82,7 +85,8 @@ public sealed class ArchitectureToolTests
             Assert.Equal("contract:Library/api", Assert.Single(app.GetProperty("allowedDependencies").EnumerateArray()).GetString());
             Assert.Equal("Forbidden", Assert.Single(app.GetProperty("forbiddenAssemblies").EnumerateArray()).GetString());
             var domain = Assert.Single(architecture.GetProperty("layers").EnumerateArray(), item => item.GetProperty("id").GetString() == "Domain");
-            Assert.Equal("System.Net.Abstractions", Assert.Single(domain.GetProperty("domainInfrastructure").GetProperty("allowedNamespaces").EnumerateArray()).GetString());
+            Assert.Equal("System.Net.Abstractions",
+                Assert.Single(domain.GetProperty("domainInfrastructure").GetProperty("allowedNamespaces").EnumerateArray()).GetString());
 
             arguments["module"] = "Library";
             arguments["layer"] = "Domain";
@@ -98,11 +102,13 @@ public sealed class ArchitectureToolTests
             Assert.Single(partial.RootElement.GetProperty("projects").EnumerateArray());
 
             // A filter cannot hide an invalid mapping in another module.
-            await File.WriteAllTextAsync(Path.Combine(fixture.Root, "policy.yaml"), InputFiles.Policy.Replace("App/*.csproj", "Missing/*.csproj", StringComparison.Ordinal), token);
+            await File.WriteAllTextAsync(Path.Combine(fixture.Root, "policy.yaml"), InputFiles.Policy.Replace("App/*.csproj", "Missing/*.csproj",
+                StringComparison.Ordinal), token);
             using var invalid = JsonDocument.Parse(await Call(client, "get_architecture", arguments, token));
             Assert.Equal("incomplete", invalid.RootElement.GetProperty("status").GetString());
             Assert.Empty(invalid.RootElement.GetProperty("modules").EnumerateArray());
-            Assert.Contains(invalid.RootElement.GetProperty("issues").EnumerateArray(), item => item.GetProperty("code").GetString() == "repository-mapping-invalid");
+            Assert.Contains(invalid.RootElement.GetProperty("issues").EnumerateArray(),
+                item => item.GetProperty("code").GetString() == "repository-mapping-invalid");
 
             await File.WriteAllTextAsync(Path.Combine(fixture.Root, "policy.yaml"),
                 InputFiles.Policy.Replace("[Forbidden]", "[" + new string('A', 70000) + "]", StringComparison.Ordinal), token);
@@ -111,7 +117,8 @@ public sealed class ArchitectureToolTests
             var oversized = await client.CallToolAsync("get_architecture", arguments, cancellationToken: token);
             Assert.True(oversized.IsError);
             Assert.Null(oversized.StructuredContent);
-            Assert.Equal("An error occurred invoking 'get_architecture': Context exceeds 65536 UTF-8 bytes. Narrow the module or layer filter, or use a smaller complete input/policy scope.",
+            Assert.Equal("An error occurred invoking 'get_architecture': Context exceeds 65536 UTF-8 bytes. Narrow the module or layer filter, or use a " +
+                "smaller complete input/policy scope.",
                 Assert.IsType<TextContentBlock>(Assert.Single(oversized.Content)).Text);
             arguments["module"] = "Library";
             using var narrowed = JsonDocument.Parse(await Call(client, "get_architecture", arguments, token));
@@ -140,15 +147,18 @@ public sealed class ArchitectureToolTests
             var architecture = new Dictionary<string, object?> { ["inputPath"] = "Input.slnx", ["policyPath"] = "policy.yaml" };
             using var untrusted = JsonDocument.Parse(await Call(client, "get_architecture", architecture, token));
             Assert.Equal("incomplete", untrusted.RootElement.GetProperty("status").GetString());
-            Assert.Contains(untrusted.RootElement.GetProperty("issues").EnumerateArray(), item => item.GetProperty("code").GetString() == "workspace-untrusted");
+            Assert.Contains(untrusted.RootElement.GetProperty("issues").EnumerateArray(),
+                item => item.GetProperty("code").GetString() == "workspace-untrusted");
             architecture["module"] = "unknown";
             Assert.True((await client.CallToolAsync("get_architecture", architecture, cancellationToken: token)).IsError);
             await File.WriteAllTextAsync(Path.Combine(fixture.Root, "policy.yaml"), "version: 99", token);
-            var invalid = await client.CallToolAsync("list_rules", new Dictionary<string, object?> { ["policyPath"] = "policy.yaml" }, cancellationToken: token);
+            var invalid = await client.CallToolAsync("list_rules", new Dictionary<string, object?> { ["policyPath"] = "policy.yaml" },
+                cancellationToken: token);
             Assert.True(invalid.IsError);
             Assert.Contains("Invalid", Assert.IsType<TextContentBlock>(Assert.Single(invalid.Content)).Text);
             await File.WriteAllTextAsync(Path.Combine(fixture.Root, "policy.yaml"), new string('x', 262145), token);
-            var oversized = await client.CallToolAsync("list_rules", new Dictionary<string, object?> { ["policyPath"] = "policy.yaml" }, cancellationToken: token);
+            var oversized = await client.CallToolAsync("list_rules", new Dictionary<string, object?> { ["policyPath"] = "policy.yaml" },
+                cancellationToken: token);
             Assert.True(oversized.IsError);
             Assert.Contains("262144", Assert.IsType<TextContentBlock>(Assert.Single(oversized.Content)).Text);
         }, root: fixture.Root);
@@ -245,7 +255,8 @@ public sealed class ArchitectureToolTests
                     "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
             }
             File.Copy(Path.Combine(Repository.Root, "global.json"), Path.Combine(Root, "global.json"));
-            File.WriteAllText(Path.Combine(Root, "Input.slnx"), "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"Library/Library.csproj\" /></Solution>");
+            File.WriteAllText(Path.Combine(Root, "Input.slnx"),
+                "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"Library/Library.csproj\" /></Solution>");
             File.WriteAllText(Path.Combine(Root, "policy.yaml"), Policy);
         }
 

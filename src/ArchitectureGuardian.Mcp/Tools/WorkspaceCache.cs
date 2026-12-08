@@ -73,7 +73,8 @@ internal sealed class WorkspaceCache : IDisposable
     }
 
     /// <summary>Hashes every file's path, size and write time below the policy directory, plus restore outputs.</summary>
-    /// <remarks>shortcut: files outside the policy directory (a parent Directory.Build.props, the NuGet cache) are not watched; callers pass reload: true after changing them.</remarks>
+    /// <remarks>shortcut: files outside the policy directory (a parent Directory.Build.props, the NuGet cache) are not watched; callers pass reload: true after
+    /// changing them.</remarks>
     private static string Stamp(string root, CancellationToken cancellationToken)
     {
         var entries = new List<string>();

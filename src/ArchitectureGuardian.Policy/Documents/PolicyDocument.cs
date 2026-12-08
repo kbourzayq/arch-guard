@@ -24,7 +24,8 @@ public sealed class PolicyDocument
             {
                 if (!targets.Contains(target))
                 {
-                    throw new ArgumentException($"modules.{module.Id}.allowedDependencies: Unknown target '{target}'; declare the module or contract and use module:ID or contract:MODULE/ID.");
+                    throw new ArgumentException($"modules.{module.Id}.allowedDependencies: Unknown target '{target}'; declare the module or contract and use " +
+                        $"module:ID or contract:MODULE/ID.");
                 }
             }
         }

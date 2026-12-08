@@ -117,7 +117,8 @@ public sealed class MSBuildWorkspaceLoaderTests(WorkspaceFixture fixture) : ICla
     {
         var directory = Path.Combine(fixture.Root, "Unrestored");
         Directory.CreateDirectory(directory);
-        await File.WriteAllTextAsync(Path.Combine(directory, "Unrestored.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(directory, "Unrestored.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />",
+            TestContext.Current.CancellationToken);
         using var result = await LoadAsync("Unrestored/Unrestored.csproj");
 
         Assert.Equal(AnalysisStatus.Incomplete, result.Status);
@@ -131,7 +132,9 @@ public sealed class MSBuildWorkspaceLoaderTests(WorkspaceFixture fixture) : ICla
     {
         var directory = Path.Combine(fixture.Root, "MissingMetadata");
         Directory.CreateDirectory(directory);
-        await File.WriteAllTextAsync(Path.Combine(directory, "MissingMetadata.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><Reference Include=\"Unavailable.Assembly\"><HintPath>unavailable.dll</HintPath></Reference></ItemGroup></Project>", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(directory, "MissingMetadata.csproj"),
+            "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup><Reference " +
+            "Include=\"Unavailable.Assembly\"><HintPath>unavailable.dll</HintPath></Reference></ItemGroup></Project>", TestContext.Current.CancellationToken);
         await fixture.RestoreAsync("MissingMetadata/MissingMetadata.csproj");
         using var result = await LoadAsync("MissingMetadata/MissingMetadata.csproj");
 
@@ -155,8 +158,10 @@ public sealed class MSBuildWorkspaceLoaderTests(WorkspaceFixture fixture) : ICla
         using var result = await LoadAsync(input, configuration: "Release");
 
         Assert.Equal(AnalysisStatus.Incomplete, result.Status);
-        Assert.Contains(result.Issues, issue => issue.Code == "reference-unavailable" && issue.Message.Contains("SolutionScoped.Unavailable.Assembly", StringComparison.Ordinal));
-        Assert.Contains(result.Issues, issue => issue.Code == "reference-unavailable" && issue.Message.Contains("DesignTime.Unavailable.Assembly", StringComparison.Ordinal));
+        Assert.Contains(result.Issues, issue => issue.Code == "reference-unavailable" && issue.Message.Contains("SolutionScoped.Unavailable.Assembly",
+            StringComparison.Ordinal));
+        Assert.Contains(result.Issues, issue => issue.Code == "reference-unavailable" && issue.Message.Contains("DesignTime.Unavailable.Assembly",
+            StringComparison.Ordinal));
         Assert.DoesNotContain(result.Issues, issue => issue.Code == "compilation-error");
         var cli = await RunCliAsync(input, "Release");
         Assert.Equal(2, cli.ExitCode);
@@ -231,7 +236,8 @@ public sealed class MSBuildWorkspaceLoaderTests(WorkspaceFixture fixture) : ICla
     [Fact]
     public async Task Trust_is_required_before_any_loading()
     {
-        using var result = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "MissingSdk/MissingSdk.csproj")), TestContext.Current.CancellationToken);
+        using var result = await new MSBuildWorkspaceLoader().LoadAsync(new(Path.Combine(fixture.Root, "MissingSdk/MissingSdk.csproj")),
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(AnalysisStatus.Incomplete, result.Status);
         Assert.Equal("workspace-untrusted", Assert.Single(result.Issues).Code);

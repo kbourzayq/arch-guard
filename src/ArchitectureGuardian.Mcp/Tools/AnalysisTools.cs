@@ -23,7 +23,10 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     [McpServerTool(Name = "analyze_solution", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and evidence-backed diagnostics. Requires operator Workspace:Trusted. Optional ruleId, module and minimumSeverity filters and summary mode narrow the payload; the gate and counts always cover the full result. Evidence is capped per finding (evidenceCount gives the total). Payload limit: 65536 UTF-8 bytes; larger results return truncated: true with a hint. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
+        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and evidence-backed diagnostics. Requires " +
+            "operator Workspace:Trusted. Optional ruleId, module and minimumSeverity filters and summary mode narrow the payload; the gate and counts always " +
+            "cover the full result. Evidence is capped per finding (evidenceCount gives the total). Payload limit: 65536 UTF-8 bytes; larger results return " +
+            "truncated: true with a hint. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
     public async Task<CallToolResult> AnalyzeSolutionAsync(
         [Description("Solution or C# project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -66,7 +69,10 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     [McpServerTool(Name = "analyze_changes", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Accepts the same filters, summary mode and evidence cap as analyze_solution. Payload limit: 65536 UTF-8 bytes; larger results return truncated: true with a hint.")]
+        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses " +
+            "each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary " +
+            "snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Accepts the same filters, summary mode and " +
+            "evidence cap as analyze_solution. Payload limit: 65536 UTF-8 bytes; larger results return truncated: true with a hint.")]
     public async Task<CallToolResult> AnalyzeChangesAsync(
         [Description("Candidate solution or project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -125,7 +131,8 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
             item.Remediation, item.DocumentationUrl.AbsoluteUri,
             item.Violation.Classification is { } kind ? char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..] : null,
             item.Evidence.Count)).ToArray();
-        var summary = view.Summary ? new AnalysisSummary(Counts(selected, item => item.RuleId), Counts(selected, item => item.Target.Module ?? "(none)")) : null;
+        var summary = view.Summary ? new AnalysisSummary(Counts(selected, item => item.RuleId), Counts(selected,
+            item => item.Target.Module ?? "(none)")) : null;
         var counts = new DiagnosticCounts(result.Diagnostics.Count,
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Info),
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Warning),

@@ -69,7 +69,8 @@ public sealed class ForbiddenReferencesParityTests(ModularWorkspaceFixture fixtu
             Assert.Equal(AnalysisStatus.Completed, standalone.Status);
             Assert.NotEmpty(standalone.Violations);
             Assert.Contains(standalone.Violations, item => item.Target.Symbol == "System.Text.Custom.Local");
-            Assert.Contains(standalone.Violations.SelectMany(item => item.Evidence), fact => fact.Location!.Path.EndsWith("Restricted.g.cs", StringComparison.Ordinal));
+            Assert.Contains(standalone.Violations.SelectMany(item => item.Evidence), fact => fact.Location!.Path.EndsWith("Restricted.g.cs",
+                StringComparison.Ordinal));
             Assert.DoesNotContain(standalone.Violations, item => item.Target.Symbol!.Contains("TextLike", StringComparison.Ordinal));
 
             var snapshot = "<ArchitectureGuardian version='1'><Module id='All' forbiddenNamespaces='System.Text'/>"

@@ -27,12 +27,16 @@ public sealed class CliWorkspaceTests
                   <ItemGroup><ProjectReference Include="../Library/Library.csproj" /></ItemGroup>
                 </Project>
                 """, TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(directory, "Library", "Library.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>", TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(Path.Combine(directory, "Library", "Contract.cs"), "namespace Library; public class Contract { }", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(directory, "Library", "Library.csproj"),
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>",
+                TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(directory, "Library", "Contract.cs"), "namespace Library; public class Contract { }",
+                TestContext.Current.CancellationToken);
             var source = Path.Combine(directory, "App", "Consumer.cs");
             await File.WriteAllTextAsync(source, "public class Consumer : Library.Contract { }", TestContext.Current.CancellationToken);
             var solution = Path.Combine(directory, "Input.slnx");
-            await File.WriteAllTextAsync(solution, "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"Library/Library.csproj\" /></Solution>", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(solution, "<Solution><Project Path=\"App/App.csproj\" /><Project Path=\"Library/Library.csproj\" /></Solution>",
+                TestContext.Current.CancellationToken);
             // Restore through the root project so aliased temporary paths cannot schedule its reference twice.
             var restore = await Repository.Dotnet("restore", Path.Combine(directory, "App", "App.csproj"),
                 "--source", directory, "--disable-parallel", "--disable-build-servers");
@@ -94,7 +98,8 @@ public sealed class CliWorkspaceTests
             var implementationPolicy = contractPolicy.Replace("contract:Library/api", "module:Library", StringComparison.Ordinal)
                 .Replace("    contracts:\n      - id: api\n        projects: [\"Library/*.csproj\"]\n", "", StringComparison.Ordinal)
                 .Replace("  - id: App\n", "  - id: App\n    forbiddenAssemblies: [Library]\n", StringComparison.Ordinal)
-                .Replace("  - id: Application\n", "  - id: Application\n    domainInfrastructure:\n      forbiddenNamespaces: [Library]\n", StringComparison.Ordinal);
+                .Replace("  - id: Application\n", "  - id: Application\n    domainInfrastructure:\n      forbiddenNamespaces: [Library]\n",
+                    StringComparison.Ordinal);
             await File.WriteAllTextAsync(policyPath, implementationPolicy, TestContext.Current.CancellationToken);
             var implementationScan = await RunCli("scan", solution, "--policy", policyPath, "--trusted");
             Assert.True(implementationScan.ExitCode == 1, implementationScan.Output + implementationScan.Error);
@@ -111,9 +116,12 @@ public sealed class CliWorkspaceTests
 
             // Both AG005 bans override an allowed contract, while AG006's namespace exception remains effective.
             var domainPolicy = contractPolicy
-                .Replace("  - id: Application\n", "  - id: Application\n    domainInfrastructure:\n      forbiddenNamespaces: [Library]\n", StringComparison.Ordinal);
-            var exemptedPolicy = domainPolicy.Replace("forbiddenNamespaces: [Library]", "forbiddenNamespaces: [Library]\n      allowedNamespaces: [Library]", StringComparison.Ordinal);
-            var namespacePolicy = exemptedPolicy.Replace("  - id: App\n", "  - id: App\n    forbiddenAssemblies: [Library]\n    forbiddenNamespaces: [Library]\n", StringComparison.Ordinal);
+                .Replace("  - id: Application\n", "  - id: Application\n    domainInfrastructure:\n      forbiddenNamespaces: [Library]\n",
+                    StringComparison.Ordinal);
+            var exemptedPolicy = domainPolicy.Replace("forbiddenNamespaces: [Library]", "forbiddenNamespaces: [Library]\n      allowedNamespaces: [Library]",
+                StringComparison.Ordinal);
+            var namespacePolicy = exemptedPolicy.Replace("  - id: App\n",
+                "  - id: App\n    forbiddenAssemblies: [Library]\n    forbiddenNamespaces: [Library]\n", StringComparison.Ordinal);
             await File.WriteAllTextAsync(policyPath, namespacePolicy, TestContext.Current.CancellationToken);
             var restricted = await RunCli("scan", solution, "--policy", policyPath, "--trusted");
             Assert.True(restricted.ExitCode == 1, restricted.Output + restricted.Error);
@@ -239,7 +247,8 @@ public sealed class CliWorkspaceTests
             Assert.Contains("policy.yaml", missing.Error);
             Assert.Empty(missing.Output);
 
-            await File.WriteAllTextAsync(policyPath, Policy("error", "error", false).Replace("version: 1", "version: 99", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(policyPath, Policy("error", "error", false).Replace("version: 1", "version: 99", StringComparison.Ordinal),
+                TestContext.Current.CancellationToken);
             var invalid = await RunCli("inspect", "missing.csproj", "--policy", policyPath);
             Assert.Equal(2, invalid.ExitCode);
             Assert.Contains("policy.yaml", invalid.Error);

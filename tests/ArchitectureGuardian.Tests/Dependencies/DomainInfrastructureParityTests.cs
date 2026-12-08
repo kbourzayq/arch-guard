@@ -71,11 +71,13 @@ public sealed class DomainInfrastructureParityTests(ModularWorkspaceFixture fixt
             Assert.Equal(AnalysisStatus.Completed, standalone.Status);
             Assert.NotEmpty(standalone.Violations);
             Assert.DoesNotContain(standalone.Violations, item => item.Target.Symbol == "System.Text.Custom.Local");
-            Assert.Contains(standalone.Violations.SelectMany(item => item.Evidence), fact => fact.Location!.Path.EndsWith("Restricted.g.cs", StringComparison.Ordinal));
+            Assert.Contains(standalone.Violations.SelectMany(item => item.Evidence), fact => fact.Location!.Path.EndsWith("Restricted.g.cs",
+                StringComparison.Ordinal));
             Assert.DoesNotContain(standalone.Violations, item => item.Target.Symbol!.Contains("TextLike", StringComparison.Ordinal));
 
             var snapshot = "<ArchitectureGuardian version='1'><Module id='All'/>"
-                + $"<Layer id='Business' infrastructureNamespaces='System.Text' infrastructureAssemblies='{(restrictAssembly ? frameworkAssembly : "")}' allowedInfrastructureNamespaces='System.Text.Custom'/>"
+                + $"<Layer id='Business' infrastructureNamespaces='System.Text' infrastructureAssemblies='{(restrictAssembly ? frameworkAssembly : "")}' " +
+                    $"allowedInfrastructureNamespaces='System.Text.Custom'/>"
                 + string.Concat(context.Repository!.Projects.Select(item => $"<Assembly name='{item.Assembly.Name}' module='All' layer='Business'/>"))
                 + "</ArchitectureGuardian>";
             var compiler = new List<Microsoft.CodeAnalysis.Diagnostic>();
@@ -94,7 +96,8 @@ public sealed class DomainInfrastructureParityTests(ModularWorkspaceFixture fixt
                 Assert.Contains(standalone.Violations, item => item.Target.Symbol == symbol
                     && item.Message.Contains("layers.Business.domainInfrastructure.forbiddenNamespaces restriction 'System.Text'", StringComparison.Ordinal));
                 Assert.Contains(compiler, item => item.GetMessage().Contains("uses infrastructure symbol '" + symbol + "'", StringComparison.Ordinal)
-                    && item.GetMessage().Contains("layers.Business.domainInfrastructure.forbiddenNamespaces restriction 'System.Text'", StringComparison.Ordinal));
+                    && item.GetMessage().Contains("layers.Business.domainInfrastructure.forbiddenNamespaces restriction 'System.Text'",
+                        StringComparison.Ordinal));
             }
 
             if (restrictAssembly)

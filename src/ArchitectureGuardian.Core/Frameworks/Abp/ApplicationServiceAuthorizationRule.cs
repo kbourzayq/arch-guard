@@ -34,12 +34,16 @@ public sealed class ApplicationServiceAuthorizationRule : IArchitectureRule<Depe
                 }
 
                 var inherited = group.Any(item => item.IsInherited);
-                var violation = $"Application service method '{service}.{method}' declares no authorization{(inherited ? " (inherited from an ABP base class)" : "")}.";
+                var violation = $"Application service method '{service}.{method}' declares no " +
+                    $"authorization{(inherited ? " (inherited from an ABP base class)" : "")}.";
                 violations.Add(AbpEvaluation.Violation(Descriptor, source.ModuleId, project, service,
-                    $"{violation} ABP can expose it as an HTTP endpoint; this is a potential concern that static analysis cannot confirm, because global policies or route configuration may protect it.",
+                    $"{violation} ABP can expose it as an HTTP endpoint; this is a potential concern that static analysis cannot confirm, because global " +
+                        $"policies or route configuration may protect it.",
                     inherited
-                        ? $"Assign the matching policy name, such as GetListPolicyName, in '{service}', add [Authorize] to the class, or mark intentionally public access with [AllowAnonymous]."
-                        : "Add [Authorize] with a permission, call AuthorizationService.CheckAsync, or mark intentionally public access with [AllowAnonymous]. Confirm the effective authorization with integration tests.",
+                        ? $"Assign the matching policy name, such as GetListPolicyName, in '{service}', add [Authorize] to the class, or mark intentionally " +
+                            $"public access with [AllowAnonymous]."
+                        : "Add [Authorize] with a permission, call AuthorizationService.CheckAsync, or mark intentionally public access with " +
+                            "[AllowAnonymous]. Confirm the effective authorization with integration tests.",
                     group.Select(item => new DiagnosticEvidence(violation, item.Location)), ViolationClassification.Potential,
                     "authorization", ["[Authorize]", "[AllowAnonymous]", "permission check"], service + "." + method));
             }

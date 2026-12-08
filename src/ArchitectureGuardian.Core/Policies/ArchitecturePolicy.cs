@@ -35,9 +35,11 @@ public sealed class ArchitecturePolicy
 
         foreach (var ruleId in rules.Keys)
         {
-            if (RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).All(rule => rule.Id != ruleId))
+            if (RuleCatalog.All.Concat(AspNetCoreRuleCatalog.All).Concat(EntityFrameworkCoreRuleCatalog.All).Concat(AbpRuleCatalog.All).All(rule
+                => rule.Id != ruleId))
             {
-                throw new ArgumentException($"rules.{ruleId}: Unknown rule ID; supported IDs are AG001–AG006, ASP001–ASP005, EF001–EF003 and ABP001–ABP005 (case-sensitive).");
+                throw new ArgumentException($"rules.{ruleId}: Unknown rule ID; supported IDs are AG001–AG006, ASP001–ASP005, EF001–EF003 and ABP001–ABP005 " +
+                    $"(case-sensitive).");
             }
         }
 
@@ -57,7 +59,8 @@ public sealed class ArchitecturePolicy
             {
                 if (!targets.Contains(target))
                 {
-                    throw new ArgumentException($"modules.{module.Id}.allowedDependencies: Unknown target '{target}'; declare the module or contract and use module:ID or contract:MODULE/ID.");
+                    throw new ArgumentException($"modules.{module.Id}.allowedDependencies: Unknown target '{target}'; declare the module or contract and use " +
+                        $"module:ID or contract:MODULE/ID.");
                 }
             }
         }

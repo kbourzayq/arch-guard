@@ -50,7 +50,8 @@ public sealed class DomainInfrastructureRuleTests
         var context = Context([first, second, first, new(Project, null, new("Unused forbidden reference."))]);
         var policy = context.Repository!.Policy;
         var rules = policy.SelectRules<DependencyBuildResult>([new DomainInfrastructureRule(), new ModuleDependenciesRule()]);
-        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, policy.SeverityPolicy), TestContext.Current.CancellationToken);
+        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(new(context, policy.SeverityPolicy),
+            TestContext.Current.CancellationToken);
         var diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(2, diagnostic.Evidence.Count);
@@ -130,7 +131,8 @@ public sealed class DomainInfrastructureRuleTests
         var unconfigured = new ArchitecturePolicy(policy.Modules,
             [new("Business", [Project]), new("Storage", ["Store.csproj"])], policy.SeverityPolicy.RuleSeverities);
         var cleanRepository = new RepositoryModel(Project, unconfigured, repository.Projects);
-        Assert.Empty((await new DomainInfrastructureRule().EvaluateAsync(new(cleanRepository, graph, AnalysisStatus.Completed), TestContext.Current.CancellationToken)).Violations);
+        Assert.Empty((await new DomainInfrastructureRule().EvaluateAsync(new(cleanRepository, graph, AnalysisStatus.Completed),
+            TestContext.Current.CancellationToken)).Violations);
 
         var excepted = new ArchitecturePolicy(policy.Modules,
             [new("Business", [Project], domainInfrastructure: new(forbiddenNamespaces: ["Persistence"], allowedNamespaces: ["Persistence"])),
