@@ -29,47 +29,16 @@ public sealed class ModuleDependenciesRule : IArchitectureRule<DependencyBuildRe
         var policy = context.Repository.ResolvedPolicy;
         var issues = context.Issues.ToList();
         var violations = new List<RuleViolation>();
-        var pairs = new Dictionary<(string Source, string Target), HashSet<DiagnosticEvidence>>();
-        // One observed use can appear at several graph levels, including logical aggregates.
-        // Keep project pairs intact so a contract permission never authorizes implementation access.
-        foreach (var edge in context.Graph.Edges)
-        {
-            foreach (var evidence in edge.Evidence)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (evidence.TargetProject is not { } target)
-                {
-                    continue;
-                }
-
-                var pair = (evidence.SourceProject, target);
-                if (!pairs.TryGetValue(pair, out var facts))
-                {
-                    facts = [];
-                    pairs.Add(pair, facts);
-                }
-
-                facts.Add(evidence.Fact);
-            }
-        }
-
-        foreach (var (pair, facts) in pairs.OrderBy(item => item.Key.Source, StringComparer.Ordinal)
-            .ThenBy(item => item.Key.Target, StringComparer.Ordinal))
+        foreach (var pair in ProjectPairs.Collect(context.Repository, context.Graph, Descriptor.Id, issues, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!policy.Projects.TryGetValue(pair.Source, out var source) || !policy.Projects.TryGetValue(pair.Target, out var target))
-            {
-                issues.Add(new("dependency-project-unmapped",
-                    $"Dependency '{pair.Source}' → '{pair.Target}' is outside the supplied repository's policy inventory.", Descriptor.Id));
-                continue;
-            }
-
+            var (source, target) = (pair.SourceOwner, pair.TargetOwner);
             if (policy.AllowsModuleDependency(pair.Source, pair.Target))
             {
                 continue;
             }
 
-            var evidence = facts.OrderBy(fact => fact.CanonicalKey, StringComparer.Ordinal).ToArray();
+            var evidence = pair.Evidence.Select(item => item.Fact).Distinct().OrderBy(fact => fact.CanonicalKey, StringComparer.Ordinal).ToArray();
             violations.Add(new(Descriptor,
                 $"Module '{source.ModuleId}' must not depend on module '{target.ModuleId}': project '{pair.Source}' depends on '{pair.Target}'.",
                 new(module: source.ModuleId), evidence,
