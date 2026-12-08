@@ -19,6 +19,7 @@ internal static class McpServiceCollectionExtensions
             .ValidateOnStart();
         services.AddSingleton<IPolicyLoader, YamlPolicyLoader>();
         services.AddSingleton<WorkspaceFiles>();
+        services.AddSingleton<WorkspaceCache>();
         var version = typeof(McpServiceCollectionExtensions).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
             ?? throw new InvalidOperationException("Assembly version metadata is missing.");

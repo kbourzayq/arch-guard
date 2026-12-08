@@ -393,6 +393,17 @@ Required arguments: `inputPath` and `policyPath`, with the same path/trust rules
 `get_architecture`. Optional: `configuration` (default `Debug`) and `targetFramework`
 (required for multi-targeted projects). This always analyzes the complete input;
 there are no diagnostic/module filters that could hide a coverage or gate failure.
+Optional output arguments:
+
+| Argument | Effect |
+| --- | --- |
+| `reload` | `analyze_solution` only: discard the warm workspace and reload MSBuild |
+
+`analyze_solution` keeps its loaded MSBuild workspace between calls for the same
+input, trust and build context. It reloads when any file below the policy directory
+changes (path, size or write time, ignoring `bin`, `obj` except
+`project.assets.json`, `.git`, `.vs`, `.idea` and `node_modules`). Changes outside
+that directory, such as a parent `Directory.Build.props`, need `reload: true`.
 
 ```json
 {"inputPath":"MyApp.slnx","policyPath":"architecture.guardian.yaml","configuration":"Release"}
