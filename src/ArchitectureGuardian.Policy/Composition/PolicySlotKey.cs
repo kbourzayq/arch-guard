@@ -37,7 +37,7 @@ internal sealed class PolicySlotKey : IEquatable<PolicySlotKey>, IComparable<Pol
         /// <summary>A selected rule and its reporting severity.</summary>
         Rule,
 
-        /// <summary>The quality-gate severity threshold.</summary>
+        /// <summary>The quality-gate severity threshold and classification setting.</summary>
         Gate,
 
         /// <summary>A top-level EF Core persistence setting.</summary>
@@ -68,7 +68,7 @@ internal sealed class PolicySlotKey : IEquatable<PolicySlotKey>, IComparable<Pol
         SlotKind.Rule => "rules." + Id,
         SlotKind.EntityFrameworkCore => "entityFrameworkCore." + Field,
         SlotKind.Abp => "abp." + Field,
-        _ => "gate.failOn",
+        _ => Field.Length == 0 ? "gate.failOn" : "gate." + Field,
     };
 
     /// <summary>Creates a module declaration or field key.</summary>
@@ -96,9 +96,10 @@ internal sealed class PolicySlotKey : IEquatable<PolicySlotKey>, IComparable<Pol
     /// <returns>The key.</returns>
     internal static PolicySlotKey Rule(string id) => new(SlotKind.Rule, id, null, Declaration);
 
-    /// <summary>Creates the quality-gate key.</summary>
+    /// <summary>Creates the quality-gate threshold key, or the key of another gate setting.</summary>
+    /// <param name="field">The gate setting, or the declaration marker for the failOn threshold.</param>
     /// <returns>The key.</returns>
-    internal static PolicySlotKey Gate() => new(SlotKind.Gate, string.Empty, null, Declaration);
+    internal static PolicySlotKey Gate(string field = Declaration) => new(SlotKind.Gate, string.Empty, null, field);
 
     /// <summary>Creates a top-level EF Core setting key, such as persistenceLayers.</summary>
     /// <param name="field">The setting name.</param>
