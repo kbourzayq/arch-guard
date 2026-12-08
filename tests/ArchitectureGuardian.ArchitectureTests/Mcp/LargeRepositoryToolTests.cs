@@ -94,6 +94,24 @@ public sealed class LargeRepositoryToolTests
             Assert.Equal(Findings, summary.RootElement.GetProperty("summary").GetProperty("byModule").GetProperty("App").GetInt32());
         }, root: fixture.Root, trusted: true);
     }
+    /// <summary>An oversized result returns an explicit truncated prefix with a narrowing hint instead of an error.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Oversized_results_are_explicitly_truncated()
+    {
+        using var fixture = await ManyFindingsAsync();
+        await ToolRegistrationTests.WithServer(async (client, token) =>
+        {
+            using var full = await Call(client, Arguments(), token);
+            var root = full.RootElement;
+            Assert.Equal("completed", root.GetProperty("status").GetString());
+            Assert.Equal("failed", root.GetProperty("gateOutcome").GetString());
+            Assert.True(root.GetProperty("truncated").GetBoolean());
+            Assert.Contains("summary: true", root.GetProperty("truncationHint").GetString(), StringComparison.Ordinal);
+            Assert.Equal(Findings, root.GetProperty("counts").GetProperty("total").GetInt32());
+            Assert.InRange(root.GetProperty("diagnostics").GetArrayLength(), 1, Findings - 1);
+        }, root: fixture.Root, trusted: true);
+    }
 
     private static async Task<ArchitectureToolTests.InputFiles> ManyFindingsAsync(int findings = Findings)
     {

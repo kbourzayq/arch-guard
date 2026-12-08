@@ -142,6 +142,7 @@ public sealed class AnalysisToolTests
             var cappedFinding = Assert.Single(capped.RootElement.GetProperty("diagnostics").EnumerateArray());
             Assert.Equal(5, cappedFinding.GetProperty("evidence").GetArrayLength());
             Assert.True(cappedFinding.GetProperty("evidenceCount").GetInt32() >= 600);
+            Assert.False(capped.RootElement.GetProperty("truncated").GetBoolean());
         }, root: root, trusted: true);
     }
 

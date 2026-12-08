@@ -17,11 +17,13 @@ namespace ArchitectureGuardian.Mcp.Tools;
 [McpServerToolType]
 internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options, WorkspaceCache? cache = null)
 {
+    private const string TruncationAdvice = "Narrow the query with ruleId, module or minimumSeverity, or set summary: true for counts only.";
+
     /// <summary>Runs the same policy-selected analysis pipeline as CLI scan.</summary>
     [McpServerTool(Name = "analyze_solution", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and evidence-backed diagnostics. Requires operator Workspace:Trusted. Optional ruleId, module and minimumSeverity filters and summary mode narrow the payload; the gate and counts always cover the full result. Evidence is capped per finding (evidenceCount gives the total). Payload limit: 65536 UTF-8 bytes; oversized output is an error. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
+        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and evidence-backed diagnostics. Requires operator Workspace:Trusted. Optional ruleId, module and minimumSeverity filters and summary mode narrow the payload; the gate and counts always cover the full result. Evidence is capped per finding (evidenceCount gives the total). Payload limit: 65536 UTF-8 bytes; larger results return truncated: true with a hint. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
     public async Task<CallToolResult> AnalyzeSolutionAsync(
         [Description("Solution or C# project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -64,7 +66,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     [McpServerTool(Name = "analyze_changes", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Accepts the same filters, summary mode and evidence cap as analyze_solution. Payload limit: 65536 UTF-8 bytes; oversized output is an error.")]
+        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Accepts the same filters, summary mode and evidence cap as analyze_solution. Payload limit: 65536 UTF-8 bytes; larger results return truncated: true with a hint.")]
     public async Task<CallToolResult> AnalyzeChangesAsync(
         [Description("Candidate solution or project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -131,13 +133,30 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
         var comparison = changes?.Comparison is { } classified
             ? new ChangeSummary(changes.BaseCommit!, classified.Existing.Select(item => item.Id).ToArray(),
                 classified.New.Select(item => item.Id).ToArray(), classified.Resolved) : null;
-        return ToolResults.Create(new AnalysisResponse(1,
+        AnalysisResponse Build(IReadOnlyList<AnalysisDiagnostic> items, string? hint) => new(1,
             result.Status.ToString().ToLowerInvariant(),
             scope, Relative(input), Relative(path), configuration, targetFramework, baseReference,
             result.IsComplete ? (changes?.GatePassed ?? policy!.Gate.Passes(result)) ? "passed" : "failed" : "not-evaluated",
-            policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, diagnostics, result.Issues,
+            policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, items, result.Issues,
             result.AcceptedCoverageGaps.Select(gap => new AcceptedCoverageGapItem(gap.Issue.Code, gap.Issue.DiagnosticId, gap.Issue.Project,
-                gap.Issue.Message, gap.Issue.Location, gap.Reason)).ToArray(), comparison, summary), cancellationToken);
+                gap.Issue.Message, gap.Issue.Location, gap.Reason)).ToArray(), comparison, summary, hint is not null, hint);
+        var response = Build(diagnostics, null);
+        if (ToolResults.Size(response) > ToolResults.MaxPayloadBytes && diagnostics.Length > 0)
+        {
+            // Keep the longest canonical prefix that fits; without any diagnostics the hard limit still applies below.
+            var (low, high) = (0, diagnostics.Length - 1);
+            while (low < high)
+            {
+                var middle = (low + high + 1) / 2;
+                if (ToolResults.Size(Build(diagnostics[..middle], TruncationAdvice)) <= ToolResults.MaxPayloadBytes) { low = middle; }
+                else { high = middle - 1; }
+            }
+
+            response = Build(diagnostics[..low], FormattableString.Invariant(
+                $"Returned {low} of {diagnostics.Length} selected diagnostics to stay within {ToolResults.MaxPayloadBytes} UTF-8 bytes. {TruncationAdvice}"));
+        }
+
+        return ToolResults.Create(response, cancellationToken);
     }
 
     private static SortedDictionary<string, int> Counts(IEnumerable<Diagnostic> diagnostics, Func<Diagnostic, string> key) =>

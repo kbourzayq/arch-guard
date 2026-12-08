@@ -10,6 +10,9 @@ internal static class ToolResults
     internal const int MaxPayloadBytes = 65_536;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Measures a response exactly as <see cref="Create{T}"/> would serialize it.</summary>
+    internal static int Size<T>(T response) => JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions).Length;
+
     internal static CallToolResult Create<T>(T response, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
