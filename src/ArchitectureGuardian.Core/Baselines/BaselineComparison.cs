@@ -14,6 +14,7 @@ public sealed class BaselineComparison
         ArgumentNullException.ThrowIfNull(analysis);
         ArgumentNullException.ThrowIfNull(baseline);
         Analysis = analysis;
+        _baseline = baseline;
         var current = analysis.Diagnostics.Select(diagnostic => (Diagnostic: diagnostic, Entry: BaselineEntry.FromDiagnostic(diagnostic))).ToArray();
         var accepted = baseline.Entries.GroupBy(baseline.KeyOf, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
@@ -27,6 +28,15 @@ public sealed class BaselineComparison
         Resolved = Array.AsReadOnly(analysis.IsComplete
             ? baseline.Entries.Where(entry => !counts.ContainsKey(baseline.KeyOf(entry))).ToArray() : []);
     }
+
+    private readonly BaselineSnapshot _baseline;
+
+    /// <summary>Gets the schema version of the baseline, which names the fingerprint algorithm used for matching.</summary>
+    public int BaselineVersion => _baseline.Version;
+
+    /// <summary>Gets the fingerprint a baseline entry was matched by, as stored in its baseline file.</summary>
+    /// <param name="entry">A resolved or accepted baseline entry.</param>
+    public string FingerprintOf(BaselineEntry entry) => _baseline.KeyOf(entry);
 
     /// <summary>Gets the unmodified analysis with all diagnostics and operational issues.</summary>
     public AnalysisResult Analysis { get; }

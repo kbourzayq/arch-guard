@@ -116,7 +116,7 @@ public sealed class ReportTests
                 var absent = run.GetProperty("results")[2];
                 Assert.Equal("absent", absent.GetProperty("baselineState").GetString());
                 Assert.Equal(BaselineEntry.FromDiagnostic(removed).Fingerprint,
-                    absent.GetProperty("partialFingerprints").GetProperty("architectureGuardian/v1").GetString());
+                    absent.GetProperty("partialFingerprints").GetProperty("architectureGuardian/v2").GetString());
             }
         }
     }
@@ -151,6 +151,25 @@ public sealed class ReportTests
             .GetProperty("baselineState").GetString());
         Assert.Equal("new", diagnostics.Single(item => item.GetProperty("fingerprint").GetString() == changedEntry.Fingerprint)
             .GetProperty("baselineState").GetString());
+    }
+
+    /// <summary>SARIF names each fingerprint's algorithm: current findings use v2, resolved version-1 entries keep their stored v1 value.</summary>
+    [Fact]
+    public void Sarif_fingerprint_keys_name_their_algorithm()
+    {
+        var current = Finding("Current", DiagnosticSeverity.Error);
+        var removed = BaselineEntry.FromDiagnostic(Finding("Removed", DiagnosticSeverity.Error));
+        var legacy = new BaselineSnapshot([removed], BaselineSnapshot.LegacySchemaVersion);
+        var analysis = new AnalysisResult(AnalysisStatus.Completed, [current]);
+        using var sarif = JsonDocument.Parse(ReportSerializer.Serialize(analysis, ReportFormat.Sarif, Path.GetTempPath(), false,
+            new BaselineComparison(analysis, legacy)));
+        var results = sarif.RootElement.GetProperty("runs")[0].GetProperty("results").EnumerateArray().ToArray();
+
+        var found = Assert.Single(results, item => item.GetProperty("baselineState").GetString() == "new").GetProperty("partialFingerprints");
+        Assert.Equal(BaselineEntry.FromDiagnostic(current).Fingerprint, found.GetProperty("architectureGuardian/v2").GetString());
+        var absent = Assert.Single(results, item => item.GetProperty("baselineState").GetString() == "absent").GetProperty("partialFingerprints");
+        Assert.Equal(removed.LegacyFingerprint, absent.GetProperty("architectureGuardian/v1").GetString());
+        Assert.False(absent.TryGetProperty("architectureGuardian/v2", out _));
     }
 
     /// <summary>Colons in legal Unix filenames remain source evidence and are escaped as URI data.</summary>

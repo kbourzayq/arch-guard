@@ -84,7 +84,7 @@ information URI and rule metadata under `tool.driver.rules`.
 | `result.level` | `info` → `note`; `warning` → `warning`; `error` → `error` |
 | `locations` | Primary source span when available; omitted otherwise |
 | `relatedLocations` | Located evidence with descriptions; unlocated evidence remains in properties |
-| `partialFingerprints["architectureGuardian/v1"]` | Versioned baseline fingerprint; reporting does not recompute matching semantics |
+| `partialFingerprints["architectureGuardian/v2"]` | Versioned baseline fingerprint (`ag-baseline-v2`); reporting does not recompute matching semantics. Resolved entries from a version-1 baseline file keep their stored fingerprint under `architectureGuardian/v1` |
 | `baselineState` | Existing → `unchanged`; new → `new`; resolved → `absent`; omitted without classification |
 | `result.properties` | The complete JSON v1 diagnostic, or resolved baseline entry for an absent result |
 | `run.properties` | `schemaVersion: 1`, status, gate outcome, baseline-applied flag, base commit, accepted coverage gaps and operational issues |
