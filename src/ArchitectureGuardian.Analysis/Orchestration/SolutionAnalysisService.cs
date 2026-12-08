@@ -31,6 +31,31 @@ public sealed class SolutionAnalysisService
         // Reject unavailable selected implementations before executing repository build logic.
         var rules = policy.SelectRules(SolutionRules.All);
         using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(request, cancellationToken).ConfigureAwait(false);
+        return await EvaluateAsync(workspace, policyDirectory, policy, rules, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Evaluates policy rules over an already loaded workspace that the caller owns and may reuse.</summary>
+    /// <param name="workspace">A loaded workspace; it is read, never disposed, so a host can keep it between calls.</param>
+    /// <param name="policyDirectory">Root for policy-relative project and source identities.</param>
+    /// <param name="policy">Validated policy, including selected rules and reporting severities.</param>
+    /// <param name="cancellationToken">Cooperative cancellation forwarded through all stages.</param>
+    /// <returns>The same coverage, diagnostics and issues as <see cref="AnalyzeAsync(WorkspaceLoadRequest, string, ArchitecturePolicy, CancellationToken)"/>.</returns>
+    /// <remarks>The caller must invalidate the workspace when sources change; this method never reloads it.</remarks>
+    public async Task<AnalysisResult> AnalyzeLoadedAsync(WorkspaceLoadResult workspace, string policyDirectory,
+        ArchitecturePolicy policy, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentException.ThrowIfNullOrWhiteSpace(policyDirectory);
+        ArgumentNullException.ThrowIfNull(policy);
+        if (cancellationToken.IsCancellationRequested) { return new(AnalysisStatus.Cancelled); }
+        var rules = policy.SelectRules(SolutionRules.All);
+        return await AnalysisTelemetry.MeasureAsync("analysis", () => EvaluateAsync(workspace, policyDirectory, policy, rules, cancellationToken),
+            result => result.Status, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<AnalysisResult> EvaluateAsync(WorkspaceLoadResult workspace, string policyDirectory, ArchitecturePolicy policy,
+        IReadOnlyList<Core.Rules.IArchitectureRule<DependencyBuildResult>> rules, CancellationToken cancellationToken)
+    {
         var built = await new DependencyGraphBuilder().BuildAsync(workspace, policyDirectory, policy, cancellationToken).ConfigureAwait(false);
         var (context, accepted) = AcceptCoverageGaps(built, policyDirectory, policy);
         var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(

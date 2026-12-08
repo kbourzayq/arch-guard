@@ -15,13 +15,13 @@ namespace ArchitectureGuardian.Mcp.Tools;
 
 /// <summary>Read-only full solution and Git base/candidate analysis through the shared engine.</summary>
 [McpServerToolType]
-internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options)
+internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOptions> options, WorkspaceCache? cache = null)
 {
     /// <summary>Runs the same policy-selected analysis pipeline as CLI scan.</summary>
     [McpServerTool(Name = "analyze_solution", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and complete evidence-backed diagnostics. Requires operator Workspace:Trusted. Payload limit: 65536 UTF-8 bytes; oversized output is an error, never a clean or truncated result.")]
+        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and complete evidence-backed diagnostics. Requires operator Workspace:Trusted. Payload limit: 65536 UTF-8 bytes; oversized output is an error. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
     public async Task<CallToolResult> AnalyzeSolutionAsync(
         [Description("Solution or C# project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -32,6 +32,8 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
         string configuration = "Debug",
         [Description("Explicit framework for multi-targeted inputs, at most 128 characters.")]
         string? targetFramework = null,
+        [Description("Discard the warm workspace and reload MSBuild, for changes outside the policy directory.")]
+        bool reload = false,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -39,9 +41,10 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
         var input = files.Resolve(inputPath);
         var path = files.Resolve(policyPath);
         var policy = await files.LoadPolicyAsync(path, cancellationToken);
-        var result = await new SolutionAnalysisService().AnalyzeAsync(
-            new WorkspaceLoadRequest(input, options.Value.Trusted, configuration, targetFramework),
-            Path.GetDirectoryName(path)!, policy, cancellationToken);
+        var request = new WorkspaceLoadRequest(input, options.Value.Trusted, configuration, targetFramework);
+        var result = cache is null
+            ? await new SolutionAnalysisService().AnalyzeAsync(request, Path.GetDirectoryName(path)!, policy, cancellationToken)
+            : await cache.AnalyzeAsync(request, Path.GetDirectoryName(path)!, policy, reload, cancellationToken);
         return Response(result, policy, input, path, configuration, targetFramework, null, "solution",
             cancellationToken);
     }
@@ -50,7 +53,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     [McpServerTool(Name = "analyze_changes", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Payload limit: 65536 UTF-8 bytes.")]
+        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Payload limit: 65536 UTF-8 bytes; oversized output is an error.")]
     public async Task<CallToolResult> AnalyzeChangesAsync(
         [Description("Candidate solution or project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -93,7 +96,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
             item.Severity.ToString().ToLowerInvariant(), item.Message, item.Location, item.Target, item.Evidence,
             item.Remediation, item.DocumentationUrl.AbsoluteUri,
             item.Violation.Classification is { } kind ? char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..] : null)).ToArray();
-        var counts = new DiagnosticCounts(diagnostics.Length,
+        var counts = new DiagnosticCounts(result.Diagnostics.Count,
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Info),
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Warning),
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Error));
