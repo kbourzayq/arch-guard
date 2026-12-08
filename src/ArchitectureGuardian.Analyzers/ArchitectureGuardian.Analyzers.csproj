@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../ArchitectureGuardian.Policy/ArchitectureGuardian.Policy.csproj" />
+    <InternalsVisibleTo Include="ArchitectureGuardian.Analyzers.Tests" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
     <!-- Share only pure, portable semantics; never load the net10 solution engine in a compiler host. -->
