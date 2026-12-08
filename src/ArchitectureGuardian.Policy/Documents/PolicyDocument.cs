@@ -8,7 +8,7 @@ public sealed class PolicyDocument
     internal PolicyDocument(IEnumerable<ModulePolicy> modules, IEnumerable<LayerPolicy> layers,
         IReadOnlyDictionary<string, PolicySeverity> rules, PolicySeverity failOn, string sourcePath,
         IDictionary<string, PolicyPosition> locations, EntityFrameworkCorePolicy? entityFrameworkCore = null,
-        AbpPolicy? abp = null)
+        AbpPolicy? abp = null, bool failOnPotential = false)
     {
         Modules = PolicyData.Unique(modules, module => module.Id, "module");
         Layers = PolicyData.Unique(layers, layer => layer.Id, "layer");
@@ -44,6 +44,7 @@ public sealed class PolicyDocument
         Abp = abp;
         Rules = new ReadOnlyDictionary<string, PolicySeverity>(rules.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
         FailOn = failOn;
+        FailOnPotential = failOnPotential;
         SourcePath = sourcePath;
         Locations = new ReadOnlyDictionary<string, PolicyPosition>(new Dictionary<string, PolicyPosition>(locations, StringComparer.Ordinal));
     }
@@ -60,6 +61,8 @@ public sealed class PolicyDocument
     public AbpPolicy? Abp { get; }
     /// <summary>Gets the solution gate threshold.</summary>
     public PolicySeverity FailOn { get; }
+    /// <summary>Gets whether potential and runtime-validation-required findings can fail the gate.</summary>
+    public bool FailOnPotential { get; }
     /// <summary>Gets the source document path.</summary>
     public string SourcePath { get; }
     /// <summary>Gets declaration positions keyed by logical field path.</summary>

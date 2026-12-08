@@ -364,9 +364,17 @@ internal sealed class PolicyFragmentReader
             return;
         }
 
-        var gateFields = Map(gateNode, "$.gate", ["failOn"], []);
+        var gateFields = Map(gateNode, "$.gate", ["failOn"], ["failOnPotential"]);
         var failOn = gateFields["failOn"];
         _fragment.Slots[PolicySlotKey.Gate()] = PolicySlot.ForSeverity(Severity(failOn, "$.gate.failOn"), Origin(failOn, "$.gate.failOn"));
+        if (gateFields.TryGetValue("failOnPotential", out var potential))
+        {
+            const string path = "$.gate.failOnPotential";
+            var value = potential is YamlScalarNode { Style: ScalarStyle.Plain, Value: "true" or "false" } scalar
+                ? scalar.Value!
+                : throw Error(potential.Start, path, "Expected the boolean true or false.");
+            _fragment.Slots[PolicySlotKey.Gate("failOnPotential")] = PolicySlot.ForStrings([value], Origin(potential, path));
+        }
     }
 
     private void ReadEntityFrameworkCore(Dictionary<string, YamlNode> fields)

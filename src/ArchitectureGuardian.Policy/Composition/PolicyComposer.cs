@@ -252,6 +252,7 @@ internal sealed class PolicyComposer
         var rules = ordered.Where(pair => pair.Key.Kind == PolicySlotKey.SlotKind.Rule)
             .ToDictionary(pair => pair.Key.Id, pair => pair.Value.Severity!.Value, StringComparer.Ordinal);
         var failOn = slots.TryGetValue(PolicySlotKey.Gate(), out var gate) ? gate.Severity!.Value : PolicySeverity.Error;
+        var failOnPotential = slots.TryGetValue(PolicySlotKey.Gate("failOnPotential"), out var potential) && potential.Strings![0] == "true";
         if (modules.Length == 0 || layers.Length == 0 || rules.Count == 0)
         {
             var missing = modules.Length == 0 ? "modules" : layers.Length == 0 ? "layers" : "rules";
@@ -264,7 +265,8 @@ internal sealed class PolicyComposer
         var abp = Abp(root, layers, rules.Keys, slots);
         try
         {
-            return new PolicyDocument(modules, layers, rules, failOn, root.Root.SourcePath, root.Locations, entityFrameworkCore, abp);
+            return new PolicyDocument(modules, layers, rules, failOn, root.Root.SourcePath, root.Locations, entityFrameworkCore, abp,
+                failOnPotential);
         }
         catch (ArgumentException exception)
         {

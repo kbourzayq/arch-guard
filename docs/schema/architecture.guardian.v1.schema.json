@@ -99,6 +99,11 @@
       "properties": {
         "failOn": {
           "$ref": "#/$defs/severity"
+        },
+        "failOnPotential": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also fail the gate on potential and runtime-validation-required findings at or above failOn. By default only proven and unclassified findings fail it."
         }
       }
     },

@@ -77,7 +77,8 @@ ordinally, including case. Module and layer IDs may share a spelling.
 `contracts`, `allowedDependencies`, `forbiddenAssemblies` and `forbiddenNamespaces`
 default to empty lists. Layers may also declare the optional
 [`domainInfrastructure`](#domain-infrastructure-ag006) object. `gate` defaults to
-`failOn: error`; when present it must contain `failOn`. Duplicate list values,
+`failOn: error`; when present it must contain `failOn` and may set the boolean
+`failOnPotential` (default `false`, see [gates](#rule-selection-severity-and-gates)). Duplicate list values,
 duplicate YAML keys, missing fields, unknown fields and unknown rule IDs are errors.
 Inheritance is available only through pinned [rule packs](#rule-packs). Environment
 expansion, implicit exclusion and fallback policies are unsupported. Settings such as
@@ -340,6 +341,19 @@ reporting levels after discovery without changing their identity or evidence.
 is inclusive: `warning` fails on warnings and errors; `info` fails on any diagnostic;
 `error` fails on errors. Incomplete, failed and cancelled analysis always fails the
 gate, regardless of threshold or diagnostic count. An empty completed result passes.
+
+The gate also honors a finding's classification. By default only `proven` findings
+and findings from rules that do not classify (AG001–AG006) fail at the threshold.
+`potential` and `runtimeValidationRequired` findings, such as ASP003 for a
+factory-registered singleton, stay in every report at their configured severity
+but do not fail the gate. Set `gate.failOnPotential: true` to let them fail it too:
+
+```yaml
+gate:
+  failOn: error
+  failOnPotential: true
+```
+
 CLI `scan --baseline <path>` applies the same threshold only to new findings.
 Baseline files are explicit command inputs; YAML v1 has no baseline setting.
 See [diagnostic baselines](baselines.md).

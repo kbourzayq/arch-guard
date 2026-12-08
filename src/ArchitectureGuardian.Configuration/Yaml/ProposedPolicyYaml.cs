@@ -88,6 +88,7 @@ public static class ProposedPolicyYaml
             text.Append("  ").Append(id).Append(": ").Append(severity.ToString().ToLowerInvariant()).Append('\n');
         }
         text.Append("gate:\n  failOn: ").Append(policy.Gate.FailOn.ToString().ToLowerInvariant()).Append('\n');
+        if (policy.Gate.FailOnPotential) { text.Append("  failOnPotential: true\n"); }
         if (policy.Abp is { } abp)
         {
             text.Append("abp:\n");
@@ -185,6 +186,7 @@ public static class ProposedPolicyYaml
             && composed.SeverityPolicy.RuleSeverities.Count == candidate.SeverityPolicy.RuleSeverities.Count
             && candidate.SeverityPolicy.RuleSeverities.All(pair => composed.SeverityPolicy.RuleSeverities.TryGetValue(pair.Key, out var severity) && severity == pair.Value)
             && composed.Gate.FailOn == candidate.Gate.FailOn
+            && composed.Gate.FailOnPotential == candidate.Gate.FailOnPotential
             && (composed.Abp?.RepositoryLayers ?? []).SequenceEqual(candidate.Abp?.RepositoryLayers ?? [])
             && (composed.Abp?.TenantFilterBypassLayers ?? []).SequenceEqual(candidate.Abp?.TenantFilterBypassLayers ?? []);
     }
