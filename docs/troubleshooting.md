@@ -193,9 +193,10 @@ operator-selected root only when that is the intended workspace. This root check
 does not sandbox trusted builds or their imports.
 
 **The response exceeds 65536 bytes.** The tool returns an error instead of truncating
-findings. Use supported metadata filters for `get_architecture`/`list_rules`, or a
-smaller complete input/policy scope for `analyze_solution`. Do not interpret the
-error as a clean scan. The [MCP reference](mcp.md) lists all limits.
+findings. Use supported metadata filters for `get_architecture`/`list_rules`.
+`analyze_solution` and `analyze_changes` page their diagnostics through `nextOffset`;
+if one diagnostic alone exceeds the limit, lower `maxEvidencePerFinding`. Do not
+interpret the error as a clean scan. The [MCP reference](mcp.md) lists all limits.
 
 **Change comparison cannot load its base or snapshot.** Fetch the explicit base
 (and required history in a shallow clone), install the SDK required by each tree,
