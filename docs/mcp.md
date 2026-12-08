@@ -413,7 +413,8 @@ additive nullable field:
 | `failOn` | configured inclusive severity threshold (`info`, `warning`, `error`); `unavailable` if candidate policy could not load |
 | `counts` | `{total, info, warning, error}` integers for all available candidate diagnostics |
 | `diagnostics` | complete array of `{id, ruleId, severity, message, location, target, evidence, remediation, documentationUrl}` |
-| `issues` | array of `{code, message, ruleId, location}` coverage issues; rule/location may be null |
+| `issues` | array of `{code, message, ruleId, location, project, diagnosticId}` coverage issues; all but code and message may be null |
+| `acceptedCoverageGaps` | array of `{code, diagnosticId, project, message, location, reason}` issues accepted by the policy's `coverage.acceptedIssueCodes`; `completed` with gaps means complete with accepted gaps |
 | `comparison` | null for full scans or an unavailable base; otherwise `{baseCommit, existing, new, resolved}` |
 
 Diagnostic IDs, evidence order, source spans and policy-assigned severity come from

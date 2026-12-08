@@ -34,8 +34,21 @@ internal sealed class ConsoleRenderer(TextWriter output, TextWriter error)
             else { await ReportWriter.WriteAsync(outputPath, report, cancellationToken); }
         }
 
+        AcceptedCoverageGaps(analysis.AcceptedCoverageGaps);
         if (!analysis.IsComplete) { return Coverage("Analysis", analysis.Status, analysis.Issues); }
         return passed == true ? 0 : 1;
+    }
+
+    private void AcceptedCoverageGaps(IReadOnlyList<AcceptedCoverageGap> gaps)
+    {
+        if (gaps.Count == 0) { return; }
+        // Accepted gaps go to stderr with other coverage notes so stdout stays a clean JSON or SARIF report.
+        error.WriteLine($"Accepted coverage gaps ({gaps.Count}); analysis is complete with accepted gaps:");
+        foreach (var gap in gaps)
+        {
+            error.WriteLine($"  {gap.Issue.DiagnosticId ?? gap.Issue.Code}{(gap.Issue.Project is null ? "" : $" in {gap.Issue.Project}")}: {gap.Reason}");
+            error.WriteLine($"    {gap.Issue.Message}");
+        }
     }
 
     internal void Explain(RuleDescriptor descriptor)

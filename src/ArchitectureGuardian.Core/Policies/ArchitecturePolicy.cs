@@ -16,13 +16,14 @@ public sealed class ArchitecturePolicy
     /// <param name="gate">The quality gate, or null for the error threshold.</param>
     /// <param name="entityFrameworkCore">EF Core persistence settings, or null when no EF setting is declared.</param>
     /// <param name="abp">ABP Framework layer settings, or null when no ABP setting is declared.</param>
+    /// <param name="acceptedIssueCodes">Operational issue codes whose coverage gaps the policy accepts, each with a reason.</param>
     /// <exception cref="ArgumentException">
     /// Required definitions are empty, identities repeat, a rule/severity is unknown, a permission or persistence layer is
     /// unresolved, or a selected EF or ABP rule lacks its required setting.
     /// </exception>
     public ArchitecturePolicy(IEnumerable<ModulePolicy> modules, IEnumerable<LayerPolicy> layers,
         IReadOnlyDictionary<string, DiagnosticSeverity> rules, GatePolicy? gate = null, EntityFrameworkCorePolicy? entityFrameworkCore = null,
-        AbpPolicy? abp = null)
+        AbpPolicy? abp = null, IEnumerable<AcceptedIssueCode>? acceptedIssueCodes = null)
     {
         Modules = PolicyData.Unique(modules, module => module.Id, "module");
         Layers = PolicyData.Unique(layers, layer => layer.Id, "layer");
@@ -42,6 +43,11 @@ public sealed class ArchitecturePolicy
 
         SeverityPolicy = new SeverityPolicy(rules);
         Gate = gate ?? new GatePolicy();
+        AcceptedIssueCodes = Array.AsReadOnly((acceptedIssueCodes ?? []).ToArray());
+        if (AcceptedIssueCodes.Any(item => item is null))
+        {
+            throw new ArgumentException("Accepted issue codes cannot contain null.", nameof(acceptedIssueCodes));
+        }
         var targets = Modules.Select(module => "module:" + module.Id)
             .Concat(Modules.SelectMany(module => module.Contracts.Select(contract => $"contract:{module.Id}/{contract.Id}")))
             .ToHashSet(StringComparer.Ordinal);
@@ -87,6 +93,9 @@ public sealed class ArchitecturePolicy
 
     /// <summary>Gets the independent quality-gate settings.</summary>
     public GatePolicy Gate { get; }
+
+    /// <summary>Gets the operational issue codes whose coverage gaps are accepted, in declaration order.</summary>
+    public IReadOnlyList<AcceptedIssueCode> AcceptedIssueCodes { get; }
 
     /// <summary>Gets the EF Core persistence settings used by EF002 and EF003, or null when none are declared.</summary>
     public EntityFrameworkCorePolicy? EntityFrameworkCore { get; }

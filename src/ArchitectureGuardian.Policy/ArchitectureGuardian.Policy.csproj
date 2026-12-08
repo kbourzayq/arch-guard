@@ -16,6 +16,7 @@
     <Compile Include="../ArchitectureGuardian.Core/Policies/AbpPolicy.cs" Link="Documents/AbpPolicy.cs" />
     <Compile Include="../ArchitectureGuardian.Core/Policies/PolicyData.cs" Link="Documents/PolicyData.cs" />
     <Compile Include="../ArchitectureGuardian.Core/Policies/ProjectPattern.cs" Link="Documents/ProjectPattern.cs" />
+    <Compile Include="../ArchitectureGuardian.Core/Policies/AcceptedIssueCode.cs" Link="Documents/AcceptedIssueCode.cs" />
     <Compile Include="../ArchitectureGuardian.Core/Rules/ForbiddenReferenceSemantics.cs" Link="Validation/ForbiddenReferenceSemantics.cs" />
   </ItemGroup>
   <ItemGroup>

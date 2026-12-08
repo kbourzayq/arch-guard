@@ -107,6 +107,49 @@
         }
       }
     },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Root-policy only (not rule packs). Accepts known coverage gaps, such as compiler errors from XAML or unbuilt source generators, so a scan can complete. Accepted gaps stay listed in every report.",
+      "required": [
+        "acceptedIssueCodes"
+      ],
+      "properties": {
+        "acceptedIssueCodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "reason"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Compiler or tool diagnostic ID such as CS0246, or an issue code such as compilation-error. Case-sensitive."
+              },
+              "projects": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional project selectors limiting the acceptance; omit to accept the code in every project."
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Why this gap is acceptable; shown with every accepted gap."
+              }
+            }
+          }
+        }
+      }
+    },
     "entityFrameworkCore": {
       "type": "object",
       "additionalProperties": false,

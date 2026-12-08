@@ -92,7 +92,8 @@ public sealed class MSBuildWorkspaceLoader
                 await WorkspaceGeneratorValidator.ValidateAsync(project, compilation, issues, cancellationToken).ConfigureAwait(false);
                 foreach (var diagnostic in compilation.GetDiagnostics(cancellationToken).Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error))
                 {
-                    issues.Add(new("compilation-error", $"{project.FilePath}: {diagnostic.ToString()}"));
+                    issues.Add(new("compilation-error", $"{project.FilePath}: {diagnostic.ToString()}",
+                        project: project.FilePath, diagnosticId: diagnostic.Id));
                 }
             }
 

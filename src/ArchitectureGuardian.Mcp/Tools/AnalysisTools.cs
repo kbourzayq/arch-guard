@@ -104,7 +104,9 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
             result.Status.ToString().ToLowerInvariant(),
             scope, Relative(input), Relative(path), configuration, targetFramework, baseReference,
             result.IsComplete ? (changes?.GatePassed ?? policy!.Gate.Passes(result)) ? "passed" : "failed" : "not-evaluated",
-            policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, diagnostics, result.Issues, comparison), cancellationToken);
+            policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, diagnostics, result.Issues,
+            result.AcceptedCoverageGaps.Select(gap => new AcceptedCoverageGapItem(gap.Issue.Code, gap.Issue.DiagnosticId, gap.Issue.Project,
+                gap.Issue.Message, gap.Issue.Location, gap.Reason)).ToArray(), comparison), cancellationToken);
     }
 
     private string Relative(string path) => Path.GetRelativePath(options.Value.Root, path).Replace('\\', '/');

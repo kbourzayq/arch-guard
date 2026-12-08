@@ -31,9 +31,36 @@ public sealed class SolutionAnalysisService
         // Reject unavailable selected implementations before executing repository build logic.
         var rules = policy.SelectRules(SolutionRules.All);
         using var workspace = await new MSBuildWorkspaceLoader().LoadAsync(request, cancellationToken).ConfigureAwait(false);
-        var context = await new DependencyGraphBuilder().BuildAsync(workspace, policyDirectory, policy, cancellationToken).ConfigureAwait(false);
-        return await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(
+        var built = await new DependencyGraphBuilder().BuildAsync(workspace, policyDirectory, policy, cancellationToken).ConfigureAwait(false);
+        var (context, accepted) = AcceptCoverageGaps(built, policyDirectory, policy);
+        var result = await new AnalysisService<DependencyBuildResult>(rules).AnalyzeAsync(
             new(context, policy.SeverityPolicy), cancellationToken).ConfigureAwait(false);
+        return accepted.Count == 0 ? result : new(result.Status, result.Diagnostics, result.Issues, accepted);
+    }
+
+    /// <summary>Moves issues the policy accepts out of coverage, completing a context whose only gaps are accepted.</summary>
+    /// <remarks>Failed and cancelled work, and contexts lacking a graph, never become complete through acceptance.</remarks>
+    private static (DependencyBuildResult Context, IReadOnlyList<AcceptedCoverageGap> Accepted) AcceptCoverageGaps(
+        DependencyBuildResult context, string policyDirectory, ArchitecturePolicy policy)
+    {
+        if (policy.AcceptedIssueCodes.Count == 0 || context.Status != AnalysisStatus.Incomplete) { return (context, []); }
+        var accepted = new List<AcceptedCoverageGap>();
+        var remaining = new List<AnalysisIssue>();
+        foreach (var issue in context.Issues)
+        {
+            // Workspace issues carry absolute project paths; graph issues already carry policy-relative identities.
+            var project = issue.Project is null || !Path.IsPathFullyQualified(issue.Project) ? issue.Project
+                : Path.GetRelativePath(policyDirectory, issue.Project).Replace(Path.DirectorySeparatorChar, '/');
+            var match = policy.AcceptedIssueCodes.FirstOrDefault(item => item.Accepts(issue.Code, issue.DiagnosticId, project));
+            if (match is null) { remaining.Add(issue); continue; }
+            accepted.Add(new(new AnalysisIssue(issue.Code, issue.Message, issue.RuleId, issue.Location, project, issue.DiagnosticId), match.Reason));
+        }
+
+        if (accepted.Count == 0) { return (context, []); }
+        var complete = remaining.Count == 0 && context.Repository is not null && context.Graph is not null;
+        if (remaining.Count == 0 && !complete) { return (context, []); }
+        return (new DependencyBuildResult(context.Repository, context.Graph, complete ? AnalysisStatus.Completed : AnalysisStatus.Incomplete,
+            remaining, context.AspNetCore, context.EntityFrameworkCore, context.Abp), accepted);
     }
 
     /// <summary>Compares complete base and working-tree scans using each snapshot's policy and stable finding fingerprints.</summary>

@@ -44,6 +44,7 @@ a new version. Consumers should select the schema by that version and inspect
 | `gateOutcome` | `passed`, `failed` or `notEvaluated`; only completed coverage has an evaluated gate |
 | `baselineApplied` | Whether a usable explicit baseline or Git-base comparison classified this result |
 | `baseCommit` | Resolved Git base commit, otherwise `null`; it may be present even if comparison failed |
+| `acceptedCoverageGaps` | Issues accepted by `coverage.acceptedIssueCodes`: `code`, `diagnosticId`, `project`, `message`, `location` and `reason`. A `completed` status with gaps is complete with accepted gaps |
 | `rules` | Ordinal rule metadata: ID, title and documentation URL |
 | `diagnostics` | Every available finding, including accepted debt and partial results |
 | `resolved` | Accepted entries absent from completed analysis; empty for incomplete, failed or cancelled analysis |
@@ -86,7 +87,7 @@ information URI and rule metadata under `tool.driver.rules`.
 | `partialFingerprints["architectureGuardian/v1"]` | Versioned baseline fingerprint; reporting does not recompute matching semantics |
 | `baselineState` | Existing → `unchanged`; new → `new`; resolved → `absent`; omitted without classification |
 | `result.properties` | The complete JSON v1 diagnostic, or resolved baseline entry for an absent result |
-| `run.properties` | `schemaVersion: 1`, status, gate outcome, baseline-applied flag, base commit and operational issues |
+| `run.properties` | `schemaVersion: 1`, status, gate outcome, baseline-applied flag, base commit, accepted coverage gaps and operational issues |
 | `invocations[0].executionSuccessful` | Whether analysis completed, independently of gate success |
 | `toolExecutionNotifications` | Operational issues as error notifications, preserving located context |
 
