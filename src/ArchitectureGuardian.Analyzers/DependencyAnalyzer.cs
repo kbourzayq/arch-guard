@@ -71,7 +71,9 @@ public sealed class DependencyAnalyzer : DiagnosticAnalyzer
             }
             catch (PolicyReadException exception)
             {
-                var file = start.Options.AdditionalFiles.Single(item => Path.GetFileName(item.Path) == CompilerPolicy.YamlFileName);
+                // Pack manifest errors belong to the manifest; anything else falls back to the main policy file.
+                var file = start.Options.AdditionalFiles.FirstOrDefault(item => string.Equals(item.Path, exception.SourcePath, StringComparison.Ordinal))
+                    ?? start.Options.AdditionalFiles.Single(item => Path.GetFileName(item.Path) == CompilerPolicy.YamlFileName);
                 var text = file.GetText(start.CancellationToken)!;
                 var line = Math.Min(exception.Position.Line - 1, text.Lines.Count - 1);
                 var column = Math.Min(exception.Position.Column - 1, text.Lines[line].Span.Length);

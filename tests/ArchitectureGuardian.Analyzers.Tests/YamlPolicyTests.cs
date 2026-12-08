@@ -191,6 +191,28 @@ public sealed class YamlPolicyTests
         Assert.Contains("AdditionalFiles", missing.GetMessage(), StringComparison.Ordinal);
     }
 
+    /// <summary>A malformed local pack manifest is reported on the manifest at the offending line, not on the policy.</summary>
+    [Fact]
+    public async Task Malformed_pack_manifest_is_reported_on_the_pack_file()
+    {
+        const string policy = "version: 1\nextends:\n  - pack: team\n    version: 1.0.0\n    path: packs/team\n"
+            + "modules:\n  - id: Orders\n    projects: [Orders/*.csproj]\n  - id: Billing\n    projects: [Billing/*.csproj]\n";
+        const string manifest = """
+            manifest: 1
+            id: team
+            version: 1.0.0
+            requires:
+              policySchema: 1
+              engine: 0.1.0
+            unknownField: true
+            """;
+        var diagnostic = Assert.Single(await Analyze(policy, extraFiles: ("packs/team/pack.yaml", manifest)));
+        Assert.Equal("AG000", diagnostic.Id);
+        var span = diagnostic.Location.GetLineSpan();
+        Assert.Equal(Path.Combine(Root, "packs/team/pack.yaml"), span.Path);
+        Assert.Equal(6, span.StartLinePosition.Line);
+    }
+
     private static async Task<Diagnostic[]> Analyze(string yaml, bool inMemory = true, ReportDiagnostic? setting = null,
         bool missingContext = false, bool missingReferenceIdentity = false, string? extraPolicy = null, bool omitReferenceMetadata = false,
         string source = "public class Order : Billing.Service { }", params (string Path, string Text)[] extraFiles)
