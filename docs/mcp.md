@@ -289,8 +289,8 @@ Diagnostic-mode `explain_violation` preserves the same coverage/issue and trust 
 Requested cancellation is propagated to SDK cancellation even though the shared
 workspace services internally represent it as a coverage status. Invalid policies,
 unknown filters and oversized output produce tool errors, without partial payloads,
-except that `analyze_solution` and `analyze_changes` return an explicitly truncated
-payload (see below).
+except that `analyze_solution` and `analyze_changes` page their diagnostics
+(see below).
 Unexpected exceptions retain the SDK generic error message.
 
 ## Tool requests and response schemas (version 1)
@@ -306,11 +306,11 @@ Limit errors give recovery advice for the calling tool:
 | --- | --- |
 | `list_rules` | Narrow the `ruleId` filter or use a smaller complete policy scope. |
 | `get_architecture` | Narrow the `module` or `layer` filter or use a smaller complete input/policy scope. |
-| `analyze_solution`, `analyze_changes` | Not an error: the response keeps the longest canonical prefix of `diagnostics` that fits, sets `truncated: true` and gives a `truncationHint`. Narrow with `ruleId`, `module` or `minimumSeverity`, or set `summary: true`. Only if coverage issues alone exceed the cap is it an error. |
+| `analyze_solution`, `analyze_changes` | Not an error: `diagnostics` is paged. Each response returns the longest canonical page that fits and a `nextOffset`; call again with `offset` set to it until it is null. It is an error only if coverage issues alone, or a single diagnostic, exceed the cap; lower `maxEvidencePerFinding` for the latter. |
 | Rule-mode `explain_violation` | Use a smaller complete policy scope. |
 | Diagnostic-mode `explain_violation` | Use a smaller complete input/policy scope. Rerun `analyze_solution` for that scope and use its current diagnostic ID. |
 
-There is no pagination. A smaller scope must remain complete for the requested
+Other tools have no pagination. A smaller scope must remain complete for the requested
 analysis; it does not establish coverage or a passing gate for the original scope.
 Collections follow the shared policy/model's ordinal ordering. Filters are exact,
 case-sensitive IDs; unknown IDs are errors.
@@ -405,6 +405,7 @@ filter cannot hide a coverage or gate failure:
 | `minimumSeverity` | Return only diagnostics at or above `info`, `warning` or `error` |
 | `summary` | Return `summary: {byRule, byModule}` counts of the selected diagnostics and no diagnostics |
 | `maxEvidencePerFinding` | Evidence facts per finding, 1 to 100, default 5; `evidenceCount` gives the total |
+| `offset` | First selected diagnostic to return, default 0; pass the previous `nextOffset`. Negative or past the end is an error |
 | `reload` | `analyze_solution` only: discard the warm workspace and reload MSBuild |
 
 `analyze_solution` keeps its loaded MSBuild workspace between calls for the same
@@ -436,7 +437,8 @@ additive nullable field:
 | `acceptedCoverageGaps` | array of `{code, diagnosticId, project, message, location, reason}` issues accepted by the policy's `coverage.acceptedIssueCodes`; `completed` with gaps means complete with accepted gaps |
 | `comparison` | null for full scans or an unavailable base; otherwise `{baseCommit, existing, new, resolved}` |
 | `summary` | null unless `summary: true`; otherwise `{byRule, byModule}` ordinal count maps of the selected diagnostics |
-| `truncated`, `truncationHint` | `true` and narrowing advice when `diagnostics` was shortened to fit 65536 bytes; otherwise `false` and null |
+| `offset` | index of the first returned diagnostic among the selected diagnostics |
+| `nextOffset` | `offset` for the next page when selected diagnostics remain; otherwise null |
 
 Diagnostic IDs, evidence order, source spans and policy-assigned severity come from
 the shared CLI engine. `target` contains nullable `module`/`symbol` identifiers.
@@ -450,8 +452,9 @@ fail its gate, or pass with warnings below `failOn`. Incomplete/failed results r
 available findings and issues with no gate decision, even if counts are zero.
 Requested cancellation follows SDK cancellation instead of returning a successful
 tool payload. Evidence is capped per finding with its total in `evidenceCount`.
-Oversized output keeps a canonical prefix of `diagnostics` with `truncated: true`
-and a `truncationHint`; nothing is shortened silently.
+Oversized output is paged through `offset` and `nextOffset`; nothing is dropped.
+Each page reruns the analysis, so a page set is consistent only while the
+workspace is unchanged.
 
 ### `analyze_changes`
 
@@ -487,7 +490,7 @@ and dirty-tree semantics.
 Unavailable refs, policy or snapshot loads return incomplete coverage with issues
 and `gateOutcome: "not-evaluated"`, delivered with `isError: false`. Invalid tool
 arguments or candidate paths produce tool errors. Cancellation follows SDK semantics;
-output above 65536 UTF-8 bytes is explicitly truncated as for `analyze_solution`.
+output above 65536 UTF-8 bytes is paged as for `analyze_solution`.
 The same output arguments as `analyze_solution` apply, except `reload`.
 
 ### `explain_violation`

@@ -94,22 +94,43 @@ public sealed class LargeRepositoryToolTests
             Assert.Equal(Findings, summary.RootElement.GetProperty("summary").GetProperty("byModule").GetProperty("App").GetInt32());
         }, root: fixture.Root, trusted: true);
     }
-    /// <summary>An oversized result returns an explicit truncated prefix with a narrowing hint instead of an error.</summary>
+    /// <summary>An oversized result is paged: following nextOffset returns every selected diagnostic exactly once, in order.</summary>
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Oversized_results_are_explicitly_truncated()
+    public async Task Oversized_results_are_paged_without_loss()
     {
         using var fixture = await ManyFindingsAsync();
         await ToolRegistrationTests.WithServer(async (client, token) =>
         {
-            using var full = await Call(client, Arguments(), token);
-            var root = full.RootElement;
-            Assert.Equal("completed", root.GetProperty("status").GetString());
-            Assert.Equal("failed", root.GetProperty("gateOutcome").GetString());
-            Assert.True(root.GetProperty("truncated").GetBoolean());
-            Assert.Contains("summary: true", root.GetProperty("truncationHint").GetString(), StringComparison.Ordinal);
-            Assert.Equal(Findings, root.GetProperty("counts").GetProperty("total").GetInt32());
-            Assert.InRange(root.GetProperty("diagnostics").GetArrayLength(), 1, Findings - 1);
+            var ids = new List<string>();
+            int? offset = 0;
+            var pages = 0;
+            while (offset is { } current)
+            {
+                var arguments = Arguments();
+                arguments["offset"] = current;
+                using var page = await Call(client, arguments, token);
+                var root = page.RootElement;
+                Assert.Equal("completed", root.GetProperty("status").GetString());
+                Assert.Equal("failed", root.GetProperty("gateOutcome").GetString());
+                Assert.Equal(Findings, root.GetProperty("counts").GetProperty("total").GetInt32());
+                Assert.Equal(current, root.GetProperty("offset").GetInt32());
+                ids.AddRange(root.GetProperty("diagnostics").EnumerateArray().Select(item => item.GetProperty("id").GetString()!));
+                offset = root.GetProperty("nextOffset").ValueKind == JsonValueKind.Null ? null : root.GetProperty("nextOffset").GetInt32();
+                Assert.True(offset is null || offset > current);
+                pages++;
+            }
+
+            Assert.True(pages > 1);
+            Assert.Equal(Findings, ids.Count);
+            Assert.Equal(Findings, ids.Distinct(StringComparer.Ordinal).Count());
+
+            foreach (var invalid in new[] { -1, Findings + 1 })
+            {
+                var arguments = Arguments();
+                arguments["offset"] = invalid;
+                Assert.True((await client.CallToolAsync("analyze_solution", arguments, cancellationToken: token)).IsError);
+            }
         }, root: fixture.Root, trusted: true);
     }
 
