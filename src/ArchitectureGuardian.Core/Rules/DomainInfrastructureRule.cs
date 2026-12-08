@@ -76,7 +76,7 @@ public sealed class DomainInfrastructureRule : IArchitectureRule<DependencyBuild
                 new(module: repository.ResolvedPolicy.Projects[project].ModuleId, symbol: symbol), evidence,
                 $"Replace the infrastructure reference to '{symbol}' with a domain abstraction or revise the explicit {scope}.{kind} restriction '{name}'.",
                 evidence.FirstOrDefault(fact => fact.Location is not null)?.Location,
-                new ViolationContext([new("project", project), new("symbol", symbol)], [new(scope, kind, [name])]));
+                new ViolationContext([new("project", project), new("symbol", symbol)], [new(scope, kind, [name], name)]));
         }).ToArray();
         var status = context.Status == AnalysisStatus.Completed && issues.Count > 0 ? AnalysisStatus.Incomplete : context.Status;
         return Task.FromResult(new RuleEvaluationResult(status, violations, issues));

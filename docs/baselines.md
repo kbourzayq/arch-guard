@@ -52,23 +52,36 @@ an accepted-debt JSON file. Compiler diagnostics use `.editorconfig` and the hos
 build result rather than a solution severity gate or baseline. Baseline persistence
 is exposed by CLI and the reusable Analysis store/Core matching contracts.
 
-## Version-one identity and matching
+## Identity and matching (schema version 2)
 
-The JSON envelope contains integer `version: 1` and an `entries` array. Each entry
+The JSON envelope contains integer `version: 2` and an `entries` array. Each entry
 contains `fingerprint`, `ruleId`, nullable `module`/`symbol`, ordered
 `dependencyPath` endpoints (`kind`, `identity`), sorted `constraints`
-(`scope`, `setting`, sorted `values`), and nullable `snapshotId`. Every field is
-required, including nullable fields. Empty inventories are valid. Unknown or
-duplicate JSON fields, null collection entries and mismatched digests are invalid.
-Changing formats requires a new schema/fingerprint version; unsupported versions
-require explicit regeneration with a compatible tool.
+(`scope`, `setting`, sorted `values`, nullable `entry`), and nullable `snapshotId`.
+Every entry field is required, including nullable fields; a constraint's `entry`
+may be omitted. Empty inventories are valid. Unknown or duplicate JSON fields,
+null collection entries and mismatched digests are invalid. Changing formats
+requires a new schema/fingerprint version; unsupported versions require explicit
+regeneration with a compatible tool.
 
 The fingerprint is lowercase SHA-256 over an invariant length-prefixed encoding
-of `ag-baseline-v1`, rule ID, module, symbol, ordered semantic path, sorted violated
-constraints and optional fallback snapshot ID. Null and empty differ; comparisons
-are ordinal and case-sensitive. Severity, source coordinates, messages,
-remediation, evidence text and public-contract suggestions do not enter a semantic
-fingerprint. The separate diagnostic snapshot ID retains its original meaning.
+of `ag-baseline-v2`, rule ID, module, symbol, ordered semantic path, the sorted
+*identities* of violated constraints (`scope`, `setting` and, for a single violated
+list entry such as an AG004/AG006 forbidden namespace, that `entry`) and optional
+fallback snapshot ID. Configured `values` (for example a module's whole
+`allowedDependencies` or `contracts` list) are stored for review but are not
+hashed, so adding an unrelated permission or contract keeps accepted debt matched.
+Null and empty differ; comparisons are ordinal and case-sensitive. Severity,
+source coordinates, messages, remediation, evidence text and public-contract
+suggestions do not enter a semantic fingerprint. The separate diagnostic snapshot
+ID retains its original meaning.
+
+Version-1 files (`ag-baseline-v1`, which also hashed configured values) still
+load. Their digests are verified with the version-1 algorithm and matched against
+the version-1 identity of current findings, so existing debt stays accepted. Run
+`archguard baseline update` from a reviewed commit to rewrite the file as
+version 2 and gain stable matching; until then, policy edits can still turn
+version-1 entries into new findings.
 
 | Change or match | Behavior |
 | --- | --- |

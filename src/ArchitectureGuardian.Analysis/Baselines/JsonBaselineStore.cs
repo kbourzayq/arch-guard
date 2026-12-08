@@ -32,10 +32,12 @@ public sealed class JsonBaselineStore
         {
             var document = await JsonSerializer.DeserializeAsync<BaselineDocument>(stream, Options, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidDataException("Expected a baseline JSON object.");
-            if (document.Version != BaselineSnapshot.SchemaVersion)
+            if (document.Version is not (BaselineSnapshot.SchemaVersion or BaselineSnapshot.LegacySchemaVersion))
             {
                 throw new InvalidDataException($"Unsupported baseline version '{document.Version}'; expected {BaselineSnapshot.SchemaVersion}.");
             }
+
+            var legacy = document.Version == BaselineSnapshot.LegacySchemaVersion;
 
             return new(document.Entries.Select(item =>
             {
@@ -46,14 +48,16 @@ public sealed class JsonBaselineStore
                 }
 
                 var entry = new BaselineEntry(item.RuleId, new DiagnosticTarget(item.Module, item.Symbol), item.DependencyPath,
-                    item.Constraints.Select(constraint => new PolicyConstraint(constraint.Scope, constraint.Setting, constraint.Values)), item.SnapshotId);
-                if (!StringComparer.Ordinal.Equals(entry.Fingerprint, item.Fingerprint))
+                    item.Constraints.Select(constraint => new PolicyConstraint(constraint.Scope, constraint.Setting, constraint.Values,
+                        legacy ? null : constraint.Entry)), item.SnapshotId);
+                // Version-one files keep matching by their original digest until an explicit update rewrites them.
+                if (!StringComparer.Ordinal.Equals(legacy ? entry.LegacyFingerprint : entry.Fingerprint, item.Fingerprint))
                 {
                     throw new InvalidDataException("Baseline fingerprint does not match its rule, target and context. Run an explicit baseline update to regenerate it.");
                 }
 
                 return entry;
-            }));
+            }), document.Version);
         }
         catch (Exception exception) when (exception is JsonException or ArgumentException)
         {
@@ -70,12 +74,17 @@ public sealed class JsonBaselineStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(baseline);
+        if (baseline.Version != BaselineSnapshot.SchemaVersion)
+        {
+            throw new ArgumentException("Only current-version baselines captured from analysis can be saved.", nameof(baseline));
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         var fullPath = Path.GetFullPath(path);
         var temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         var document = new BaselineDocument(BaselineSnapshot.SchemaVersion, baseline.Entries.Select(entry => new EntryDocument(
             entry.Fingerprint, entry.RuleId, entry.Target.Module, entry.Target.Symbol, entry.DependencyPath.ToArray(),
-            entry.Constraints.Select(constraint => new ConstraintDocument(constraint.Scope, constraint.Setting, constraint.Values.ToArray())).ToArray(),
+            entry.Constraints.Select(constraint => new ConstraintDocument(constraint.Scope, constraint.Setting, constraint.Values.ToArray(), constraint.Entry)).ToArray(),
             entry.SnapshotId)).ToArray());
         try
         {
@@ -100,5 +109,5 @@ public sealed class JsonBaselineStore
     private sealed record EntryDocument(string Fingerprint, string RuleId, string? Module, string? Symbol,
         ViolationPathNode[] DependencyPath, ConstraintDocument[] Constraints, string? SnapshotId);
     /// <summary>Maps policy context at the serialization boundary.</summary>
-    private sealed record ConstraintDocument(string Scope, string Setting, string[] Values);
+    private sealed record ConstraintDocument(string Scope, string Setting, string[] Values, string? Entry = null);
 }
