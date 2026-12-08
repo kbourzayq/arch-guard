@@ -21,7 +21,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     [McpServerTool(Name = "analyze_solution", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and evidence-backed diagnostics. Requires operator Workspace:Trusted. Optional ruleId, module and minimumSeverity filters narrow the payload; the gate and counts always cover the full result. Evidence is capped per finding (evidenceCount gives the total). Payload limit: 65536 UTF-8 bytes; oversized output is an error. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
+        "Analyze a full solution/project using the CLI engine. Returns coverage, gate outcome, severity counts and evidence-backed diagnostics. Requires operator Workspace:Trusted. Optional ruleId, module and minimumSeverity filters and summary mode narrow the payload; the gate and counts always cover the full result. Evidence is capped per finding (evidenceCount gives the total). Payload limit: 65536 UTF-8 bytes; oversized output is an error. The loaded workspace stays warm between calls and reloads when files below the policy directory change.")]
     public async Task<CallToolResult> AnalyzeSolutionAsync(
         [Description("Solution or C# project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -38,6 +38,8 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
         string? module = null,
         [Description("Only return diagnostics at or above this severity: info, warning or error.")]
         string? minimumSeverity = null,
+        [Description("Return counts per rule and module instead of diagnostics.")]
+        bool summary = false,
         [Description("Evidence facts returned per finding, 1 to 100.")]
         int maxEvidencePerFinding = 5,
         [Description("Discard the warm workspace and reload MSBuild, for changes outside the policy directory.")]
@@ -46,7 +48,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     {
         cancellationToken.ThrowIfCancellationRequested();
         ValidateBuild(configuration, targetFramework);
-        var view = View(ruleId, module, minimumSeverity, maxEvidencePerFinding);
+        var view = View(ruleId, module, minimumSeverity, summary, maxEvidencePerFinding);
         var input = files.Resolve(inputPath);
         var path = files.Resolve(policyPath);
         var policy = await files.LoadPolicyAsync(path, cancellationToken);
@@ -62,7 +64,7 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
     [McpServerTool(Name = "analyze_changes", ReadOnly = true, Destructive = false, OpenWorld = false,
         UseStructuredContent = true, OutputSchemaType = typeof(AnalysisResponse))]
     [Description(
-        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Accepts the same filters and evidence cap as analyze_solution. Payload limit: 65536 UTF-8 bytes; oversized output is an error.")]
+        "Compare full architecture contexts for an exact Git base and the working tree, including staged, unstaged and non-ignored untracked files. Uses each snapshot's policy; gates new findings. Requires operator trust for both trees and Workspace:Root containing the Git root. Temporary snapshots use cache-only restore; no fetch or package download. Missing refs/coverage cannot pass. Accepts the same filters, summary mode and evidence cap as analyze_solution. Payload limit: 65536 UTF-8 bytes; oversized output is an error.")]
     public async Task<CallToolResult> AnalyzeChangesAsync(
         [Description("Candidate solution or project path inside Workspace:Root, at most 4096 characters.")]
         string inputPath,
@@ -82,13 +84,15 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
         string? module = null,
         [Description("Only return diagnostics at or above this severity: info, warning or error.")]
         string? minimumSeverity = null,
+        [Description("Return counts per rule and module instead of diagnostics.")]
+        bool summary = false,
         [Description("Evidence facts returned per finding, 1 to 100.")]
         int maxEvidencePerFinding = 5,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         WorkspaceFiles.ValidateText(baseReference, nameof(baseReference), 256);
-        var view = View(ruleId, module, minimumSeverity, maxEvidencePerFinding);
+        var view = View(ruleId, module, minimumSeverity, summary, maxEvidencePerFinding);
         if (scope != "solution")
         {
             throw new McpException("scope must be the exact value solution.");
@@ -114,11 +118,12 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
         var selected = result.Diagnostics.Where(item => (view.RuleId is null || item.RuleId == view.RuleId)
             && (view.Module is null || item.Target.Module == view.Module)
             && (view.MinimumSeverity is null || item.Severity >= view.MinimumSeverity)).ToArray();
-        var diagnostics = selected.Select(item => new AnalysisDiagnostic(item.Id, item.RuleId,
+        var diagnostics = view.Summary ? [] : selected.Select(item => new AnalysisDiagnostic(item.Id, item.RuleId,
             item.Severity.ToString().ToLowerInvariant(), item.Message, item.Location, item.Target, item.Evidence.Take(view.MaxEvidence).ToArray(),
             item.Remediation, item.DocumentationUrl.AbsoluteUri,
             item.Violation.Classification is { } kind ? char.ToLowerInvariant(kind.ToString()[0]) + kind.ToString()[1..] : null,
             item.Evidence.Count)).ToArray();
+        var summary = view.Summary ? new AnalysisSummary(Counts(selected, item => item.RuleId), Counts(selected, item => item.Target.Module ?? "(none)")) : null;
         var counts = new DiagnosticCounts(result.Diagnostics.Count,
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Info),
                 result.Diagnostics.Count(item => item.Severity == DiagnosticSeverity.Warning),
@@ -132,10 +137,14 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
             result.IsComplete ? (changes?.GatePassed ?? policy!.Gate.Passes(result)) ? "passed" : "failed" : "not-evaluated",
             policy?.Gate.FailOn.ToString().ToLowerInvariant() ?? "unavailable", counts, diagnostics, result.Issues,
             result.AcceptedCoverageGaps.Select(gap => new AcceptedCoverageGapItem(gap.Issue.Code, gap.Issue.DiagnosticId, gap.Issue.Project,
-                gap.Issue.Message, gap.Issue.Location, gap.Reason)).ToArray(), comparison), cancellationToken);
+                gap.Issue.Message, gap.Issue.Location, gap.Reason)).ToArray(), comparison, summary), cancellationToken);
     }
 
-    private static AnalysisView View(string? ruleId, string? module, string? minimumSeverity, int maxEvidence)
+    private static SortedDictionary<string, int> Counts(IEnumerable<Diagnostic> diagnostics, Func<Diagnostic, string> key) =>
+        new(diagnostics.GroupBy(key, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal),
+            StringComparer.Ordinal);
+
+    private static AnalysisView View(string? ruleId, string? module, string? minimumSeverity, bool summary, int maxEvidence)
     {
         if (ruleId is not null) { WorkspaceFiles.ValidateText(ruleId, nameof(ruleId)); }
         if (module is not null) { WorkspaceFiles.ValidateText(module, nameof(module)); }
@@ -148,11 +157,11 @@ internal sealed class AnalysisTools(WorkspaceFiles files, IOptions<WorkspaceOpti
             "error" => DiagnosticSeverity.Error,
             _ => throw new McpException("minimumSeverity must be info, warning or error."),
         };
-        return new(ruleId, module, severity, maxEvidence);
+        return new(ruleId, module, severity, summary, maxEvidence);
     }
 
     /// <summary>Selects which diagnostics a response returns and how much evidence each carries.</summary>
-    private sealed record AnalysisView(string? RuleId, string? Module, DiagnosticSeverity? MinimumSeverity, int MaxEvidence);
+    private sealed record AnalysisView(string? RuleId, string? Module, DiagnosticSeverity? MinimumSeverity, bool Summary, int MaxEvidence);
 
     private string Relative(string path) => Path.GetRelativePath(options.Value.Root, path).Replace('\\', '/');
 

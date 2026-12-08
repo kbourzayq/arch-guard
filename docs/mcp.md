@@ -304,7 +304,7 @@ Limit errors give recovery advice for the calling tool:
 | --- | --- |
 | `list_rules` | Narrow the `ruleId` filter or use a smaller complete policy scope. |
 | `get_architecture` | Narrow the `module` or `layer` filter or use a smaller complete input/policy scope. |
-| `analyze_solution`, `analyze_changes` | Narrow with `ruleId`, `module` or `minimumSeverity`, or use a smaller complete input/policy scope. |
+| `analyze_solution`, `analyze_changes` | Narrow with `ruleId`, `module` or `minimumSeverity`, or set `summary: true`, or use a smaller complete input/policy scope. |
 | Rule-mode `explain_violation` | Use a smaller complete policy scope. |
 | Diagnostic-mode `explain_violation` | Use a smaller complete input/policy scope. Rerun `analyze_solution` for that scope and use its current diagnostic ID. |
 
@@ -401,6 +401,7 @@ filter cannot hide a coverage or gate failure:
 | --- | --- |
 | `ruleId`, `module` | Return only diagnostics with this exact rule ID or target module |
 | `minimumSeverity` | Return only diagnostics at or above `info`, `warning` or `error` |
+| `summary` | Return `summary: {byRule, byModule}` counts of the selected diagnostics and no diagnostics |
 | `maxEvidencePerFinding` | Evidence facts per finding, 1 to 100, default 5; `evidenceCount` gives the total |
 | `reload` | `analyze_solution` only: discard the warm workspace and reload MSBuild |
 
@@ -432,6 +433,7 @@ additive nullable field:
 | `issues` | array of `{code, message, ruleId, location, project, diagnosticId}` coverage issues; all but code and message may be null |
 | `acceptedCoverageGaps` | array of `{code, diagnosticId, project, message, location, reason}` issues accepted by the policy's `coverage.acceptedIssueCodes`; `completed` with gaps means complete with accepted gaps |
 | `comparison` | null for full scans or an unavailable base; otherwise `{baseCommit, existing, new, resolved}` |
+| `summary` | null unless `summary: true`; otherwise `{byRule, byModule}` ordinal count maps of the selected diagnostics |
 
 Diagnostic IDs, evidence order, source spans and policy-assigned severity come from
 the shared CLI engine. `target` contains nullable `module`/`symbol` identifiers.
