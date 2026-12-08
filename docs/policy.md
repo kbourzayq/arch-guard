@@ -358,6 +358,39 @@ CLI `scan --baseline <path>` applies the same threshold only to new findings.
 Baseline files are explicit command inputs; YAML v1 has no baseline setting.
 See [diagnostic baselines](baselines.md).
 
+## Accepted coverage gaps
+
+Any compiler error makes a scan incomplete (exit `2`), because missing types hide
+dependencies. When a gap is known and accepted, such as types generated from
+WPF/XAML or Razor at build time or by a source generator that a scan cannot run, the
+root policy (not a rule pack) can accept it explicitly:
+
+```yaml
+coverage:
+  acceptedIssueCodes:
+    - code: CS0246
+      projects: ["Desktop/*.csproj"]
+      reason: Types generated from XAML at build time.
+    - code: dependency-type-unresolved
+      projects: ["Desktop/*.csproj"]
+      reason: Types generated from XAML at build time.
+```
+
+`code` matches a compiler or tool diagnostic ID (`CS0246`) or an operational issue
+code (`compilation-error`, `dependency-type-unresolved`), ordinally. `projects` is
+optional and uses the [project glob grammar](#project-identities-and-globs); omit it
+to accept the code everywhere. `reason` is required. An unresolved type also yields a
+`dependency-type-unresolved` issue for each use, so accept that code with the same
+scope when you accept the compiler error.
+
+When every remaining issue is accepted, the scan's status is `completed` and the
+gate is evaluated normally, so it exits `0` or `1`. The accepted gaps stay visible:
+console output prints them on stderr under "Accepted coverage gaps", and JSON,
+SARIF (`run.properties`) and MCP `analyze_solution`/`analyze_changes` responses list
+them in `acceptedCoverageGaps` with their reason. A completed result with a nonempty
+`acceptedCoverageGaps` is "complete with accepted gaps". Any unaccepted issue keeps
+the scan incomplete and exiting `2`, with accepted gaps still listed.
+
 ## Baselines and CLI exit codes
 
 Accepted debt is a separate, explicitly reviewed JSON inventory. Choose the gate

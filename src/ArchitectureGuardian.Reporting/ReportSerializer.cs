@@ -48,6 +48,15 @@ public static class ReportSerializer
             ["ruleId"] = item.RuleId,
             ["location"] = Location(item.Location, root),
         }).ToArray();
+        var gaps = analysis.AcceptedCoverageGaps.Select(item => (JsonNode)new JsonObject
+        {
+            ["code"] = item.Issue.Code,
+            ["diagnosticId"] = item.Issue.DiagnosticId,
+            ["project"] = item.Issue.Project,
+            ["message"] = item.Issue.Message,
+            ["location"] = Location(item.Issue.Location, root),
+            ["reason"] = item.Reason,
+        }).ToArray();
         var rules = analysis.Diagnostics.Select(item => item.Violation.Rule).Concat(RuleCatalog.All)
             .DistinctBy(rule => rule.Id, StringComparer.Ordinal).OrderBy(rule => rule.Id, StringComparer.Ordinal).ToArray();
         var metadata = new JsonObject
@@ -57,6 +66,8 @@ public static class ReportSerializer
             ["gateOutcome"] = gatePassed is null ? "notEvaluated" : gatePassed.Value ? "passed" : "failed",
             ["baselineApplied"] = comparison is not null,
             ["baseCommit"] = baseCommit,
+            // Accepted gaps never block completion, but every report lists them so they stay reviewed.
+            ["acceptedCoverageGaps"] = new JsonArray(gaps),
         };
         JsonObject document;
         switch (format)

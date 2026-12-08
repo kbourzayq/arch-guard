@@ -28,6 +28,28 @@
         "null"
       ]
     },
+    "acceptedCoverageGaps": {
+      "type": "array",
+      "description": "Operational issues the policy accepts under coverage.acceptedIssueCodes. They do not block completion but are always listed.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "diagnosticId": { "type": ["string", "null"] },
+          "project": { "type": ["string", "null"] },
+          "message": { "type": "string" },
+          "location": {
+            "anyOf": [
+              { "$ref": "#/$defs/location" },
+              { "type": "null" }
+            ]
+          },
+          "reason": { "type": "string" }
+        },
+        "required": ["code", "diagnosticId", "project", "message", "location", "reason"],
+        "additionalProperties": false
+      }
+    },
     "rules": {
       "type": "array",
       "items": {

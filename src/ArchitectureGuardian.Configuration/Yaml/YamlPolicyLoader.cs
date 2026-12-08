@@ -51,7 +51,8 @@ public sealed class YamlPolicyLoader : IPolicyLoader
                 new GatePolicy((DiagnosticSeverity)document.FailOn, document.FailOnPotential),
                 document.EntityFrameworkCore is { } entityFrameworkCore
                     ? new EntityFrameworkCorePolicy(entityFrameworkCore.PersistenceLayers, entityFrameworkCore.ForbiddenApis) : null,
-                document.Abp is { } abp ? new AbpPolicy(abp.RepositoryLayers, abp.TenantFilterBypassLayers) : null);
+                document.Abp is { } abp ? new AbpPolicy(abp.RepositoryLayers, abp.TenantFilterBypassLayers) : null,
+                document.AcceptedIssueCodes.Select(item => new AcceptedIssueCode(item.Code, item.Projects.Select(pattern => pattern.Value), item.Reason)));
         }
         catch (PolicyReadException exception)
         {

@@ -29,4 +29,7 @@ internal sealed class PolicyFragment
 
     /// <summary>Gets declaration positions keyed by logical field path in this document.</summary>
     internal Dictionary<string, PolicyPosition> Locations { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the accepted coverage gaps; only a root policy, never a pack, may declare them.</summary>
+    internal List<AcceptedIssueCode> AcceptedIssueCodes { get; } = [];
 }

@@ -222,7 +222,8 @@ public sealed class DependencyGraphBuilder
                 {
                     Issues.Add(new("dependency-semantic-error",
                         $"{context.Model.Id}: {diagnostic.Id}: {diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture)}",
-                        location: diagnostic.Location.IsInSource ? Location(context, diagnostic.Location) : null));
+                        location: diagnostic.Location.IsInSource ? Location(context, diagnostic.Location) : null,
+                        project: context.Model.Id, diagnosticId: diagnostic.Id));
                 }
 
                 foreach (var tree in context.Compilation.SyntaxTrees.OrderBy(tree => tree.FilePath,
@@ -517,7 +518,7 @@ public sealed class DependencyGraphBuilder
                     case IErrorTypeSymbol:
                         Issues.Add(new("dependency-type-unresolved",
                             $"Project '{context.Model.Id}' cannot resolve type '{type.Name}'.",
-                            location: Location(context, location)));
+                            location: Location(context, location), project: context.Model.Id));
                         break;
                     case IArrayTypeSymbol array:
                         pending.Push(array.ElementType);

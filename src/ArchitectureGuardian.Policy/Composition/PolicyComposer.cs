@@ -266,7 +266,7 @@ internal sealed class PolicyComposer
         try
         {
             return new PolicyDocument(modules, layers, rules, failOn, root.Root.SourcePath, root.Locations, entityFrameworkCore, abp,
-                failOnPotential);
+                failOnPotential, root.AcceptedIssueCodes);
         }
         catch (ArgumentException exception)
         {

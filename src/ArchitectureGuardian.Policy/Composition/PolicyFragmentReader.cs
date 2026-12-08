@@ -54,7 +54,7 @@ internal sealed class PolicyFragmentReader
         var root = Load(yaml, "policy", cancellationToken);
         _fragment = new PolicyFragment(Origin(root, "$"));
         _fragment.Locations["$"] = Position(root.Start);
-        var fields = Map(root, "$", ["version"], ["extends", "modules", "layers", "rules", "gate", "entityFrameworkCore", "abp"]);
+        var fields = Map(root, "$", ["version"], ["extends", "modules", "layers", "rules", "gate", "entityFrameworkCore", "abp", "coverage"]);
         if (fields["version"] is not YamlScalarNode { Value: "1", Style: ScalarStyle.Plain })
         {
             throw Error(fields["version"].Start, "$.version", "Unsupported schema version. Use the integer version: 1.");
@@ -81,6 +81,7 @@ internal sealed class PolicyFragmentReader
         ReadGate(fields);
         ReadEntityFrameworkCore(fields);
         ReadAbp(fields);
+        ReadCoverage(fields);
         cancellationToken.ThrowIfCancellationRequested();
         return _fragment;
     }
@@ -392,6 +393,27 @@ internal sealed class PolicyFragmentReader
             values => new EntityFrameworkCorePolicy(persistenceLayers: values), allowEmpty: true);
         AddValues(settings, "forbiddenApis", scope, PolicySlotKey.EntityFrameworkCore("forbiddenApis"),
             values => new EntityFrameworkCorePolicy(forbiddenApis: values), allowEmpty: true);
+    }
+
+    private void ReadCoverage(Dictionary<string, YamlNode> fields)
+    {
+        if (!fields.TryGetValue("coverage", out var node))
+        {
+            return;
+        }
+
+        const string scope = "$.coverage";
+        var settings = Map(node, scope, ["acceptedIssueCodes"], []);
+        var entries = Sequence(settings["acceptedIssueCodes"], scope + ".acceptedIssueCodes");
+        for (var index = 0; index < entries.Count; index++)
+        {
+            var path = $"{scope}.acceptedIssueCodes[{index}]";
+            var entry = Map(entries[index], path, ["code", "reason"], ["projects"]);
+            var code = Text(entry["code"], path + ".code");
+            var reason = Text(entry["reason"], path + ".reason");
+            var projects = entry.TryGetValue("projects", out var selectors) ? Strings(selectors, path + ".projects") : [];
+            _fragment.AcceptedIssueCodes.Add(Validate(entries[index], path, () => new AcceptedIssueCode(code, projects, reason)));
+        }
     }
 
     private void ReadAbp(Dictionary<string, YamlNode> fields)
