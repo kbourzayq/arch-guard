@@ -11,7 +11,7 @@ export const promoSchema = z.object({
 export type PromoProps = z.infer<typeof promoSchema>;
 
 export const defaultProps: PromoProps = {
-  version: "0.5.0",
+  version: "0.6.0",
   docsUrl: "kbourzayq.github.io/arch-guard",
   scanCommand:
     "archguard scan Shop.slnx --policy architecture.guardian.yaml --configuration Release --trusted",
