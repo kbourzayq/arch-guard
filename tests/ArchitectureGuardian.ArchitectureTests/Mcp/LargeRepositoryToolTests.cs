@@ -78,6 +78,22 @@ public sealed class LargeRepositoryToolTests
             Assert.True((await client.CallToolAsync("analyze_solution", invalid, cancellationToken: token)).IsError);
         }, root: fixture.Root, trusted: true);
     }
+    /// <summary>Summary mode returns counts per rule and module and no diagnostics.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Summary_counts_findings_per_rule_and_module()
+    {
+        using var fixture = await ManyFindingsAsync();
+        await ToolRegistrationTests.WithServer(async (client, token) =>
+        {
+            var arguments = Arguments();
+            arguments["summary"] = true;
+            using var summary = await Call(client, arguments, token);
+            Assert.Equal(0, summary.RootElement.GetProperty("diagnostics").GetArrayLength());
+            Assert.Equal(Findings, summary.RootElement.GetProperty("summary").GetProperty("byRule").GetProperty("AG005").GetInt32());
+            Assert.Equal(Findings, summary.RootElement.GetProperty("summary").GetProperty("byModule").GetProperty("App").GetInt32());
+        }, root: fixture.Root, trusted: true);
+    }
 
     private static async Task<ArchitectureToolTests.InputFiles> ManyFindingsAsync(int findings = Findings)
     {

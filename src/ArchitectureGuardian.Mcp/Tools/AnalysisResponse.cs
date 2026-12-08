@@ -14,10 +14,11 @@ namespace ArchitectureGuardian.Mcp.Tools;
 /// <param name="GateOutcome">Passed, failed, or not-evaluated when coverage is unavailable.</param>
 /// <param name="FailOn">Configured inclusive severity threshold, or unavailable if candidate policy could not be loaded.</param>
 /// <param name="Counts">Counts of all candidate diagnostics available in this response.</param>
-/// <param name="Diagnostics">Selected evidence-backed diagnostics with evidence capped per finding.</param>
+/// <param name="Diagnostics">Selected evidence-backed diagnostics with evidence capped per finding; empty in summary mode.</param>
 /// <param name="Issues">Operational coverage problems, separate from findings.</param>
 /// <param name="AcceptedCoverageGaps">Issues the policy accepts; a completed status with gaps is complete with accepted gaps.</param>
 /// <param name="Comparison">Base commit and classifications, or null for a full scan or unavailable base.</param>
+/// <param name="Summary">Counts of the selected diagnostics per rule and module, or null outside summary mode.</param>
 internal sealed record AnalysisResponse(
     int SchemaVersion,
     string Status,
@@ -33,4 +34,5 @@ internal sealed record AnalysisResponse(
     IReadOnlyList<AnalysisDiagnostic> Diagnostics,
     IReadOnlyList<AnalysisIssue> Issues,
     IReadOnlyList<AcceptedCoverageGapItem> AcceptedCoverageGaps,
-    ChangeSummary? Comparison = null);
+    ChangeSummary? Comparison = null,
+    AnalysisSummary? Summary = null);
