@@ -26,44 +26,20 @@ public sealed class ModuleCyclesRule : IArchitectureRule<DependencyBuildResult>
             return Task.FromResult(new RuleEvaluationResult(context.Status, issues: context.Issues));
         }
 
-        var policy = context.Repository.ResolvedPolicy;
         var issues = context.Issues.ToList();
         var nodes = context.Repository.Modules.ToDictionary(module => module.Id,
             module => new DependencyNode(DependencyKind.Module, module.Id, module.Id), StringComparer.Ordinal);
-        var pairs = new Dictionary<(string Source, string Target), DependencyEvidence>();
-        // A reference may occur at several graph levels. Rebuild module edges from its
-        // original ownership so direct and aggregated input have identical semantics.
-        foreach (var edge in context.Graph.Edges)
-        {
-            foreach (var evidence in edge.Evidence)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (evidence.TargetProject is not { } target)
-                {
-                    continue;
-                }
-
-                // Topology needs one representative, not a sorted copy of every origin.
-                pairs.TryAdd((evidence.SourceProject, target), evidence);
-            }
-        }
-
         var edges = new List<DependencyEdge>();
         var ownership = new Dictionary<(string Source, string Target), (string Source, string Target)>();
-        foreach (var (pair, representative) in pairs.OrderBy(item => item.Key.Source, StringComparer.Ordinal)
-            .ThenBy(item => item.Key.Target, StringComparer.Ordinal))
+        // Rebuild module edges from original ownership so direct and aggregated input have identical semantics.
+        foreach (var pair in ProjectPairs.Collect(context.Repository, context.Graph, Descriptor.Id, issues, cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!policy.Projects.TryGetValue(pair.Source, out var source) || !policy.Projects.TryGetValue(pair.Target, out var target))
-            {
-                issues.Add(new("dependency-project-unmapped",
-                    $"Dependency '{pair.Source}' → '{pair.Target}' is outside the supplied repository's policy inventory.", Descriptor.Id));
-                continue;
-            }
-
+            var (source, target, representative) = (pair.SourceOwner, pair.TargetOwner, pair.Evidence[0]);
             if (source.ModuleId != target.ModuleId)
             {
-                ownership.Add(pair, (source.ModuleId, target.ModuleId));
+                // Topology needs one representative per pair; cycle hops collect full evidence below.
+                ownership.Add((pair.Source, pair.Target), (source.ModuleId, target.ModuleId));
                 edges.Add(new(nodes[source.ModuleId], nodes[target.ModuleId], [representative]));
             }
         }
