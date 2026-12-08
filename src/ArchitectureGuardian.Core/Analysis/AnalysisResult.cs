@@ -13,7 +13,7 @@ public sealed class AnalysisResult
     /// <summary>Creates an immutable result with reproducibly ordered diagnostics and issues.</summary>
     /// <param name="status">The coverage outcome, independently of diagnostic severity.</param>
     /// <param name="diagnostics">Available diagnostics, including partial findings; null means none.</param>
-    /// <param name="issues">Operational problems explaining missing coverage; null means none.</param>
+    /// <param name="issues">Operational problems explaining missing coverage; null means none, and duplicates are reported once.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="status"/> is undefined.</exception>
     /// <exception cref="ArgumentException">
     /// A collection contains null, a completed result has issues, or an incomplete/failed result has no issues.
@@ -22,7 +22,9 @@ public sealed class AnalysisResult
         IEnumerable<AnalysisIssue>? issues = null)
     {
         Diagnostics = CanonicalData.Snapshot(diagnostics ?? [], item => item.SortKey);
-        Issues = CanonicalData.Snapshot(issues ?? [], item => item.SortKey);
+        // Rules must echo shared context issues to explain their own incomplete status, so a multi-rule run
+        // receives the same issue from each rule; report each value-equal issue once.
+        Issues = CanonicalData.Snapshot((issues ?? []).Distinct(), item => item.SortKey);
         AnalysisOutcome.Validate(status, Issues);
         Status = status;
     }
