@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using ArchitectureGuardian.Policy;
 using ArchitectureGuardian.Policy.Documents;
 using ArchitectureGuardian.Policy.Packs;
@@ -10,6 +11,9 @@ namespace ArchitectureGuardian.Analyzers.Policies;
 internal sealed partial class CompilerPolicy
 {
     internal const string YamlFileName = "architecture.guardian.yaml";
+    // A compiler server analyzes every project of a solution with the same policy; parse and compose it once per
+    // policy path and revalidate against the current text and pack manifests. One entry per path bounds memory.
+    private static readonly ConcurrentDictionary<string, CachedDocument> Documents = new(StringComparer.Ordinal);
     private IReadOnlyDictionary<string, PolicySeverity>? _rules;
 
     internal bool IsSelected(string ruleId) => _rules is null || _rules.ContainsKey(ruleId);
@@ -25,9 +29,7 @@ internal sealed partial class CompilerPolicy
     internal static CompilerPolicy LoadYaml(AdditionalText file, AnalyzerOptions options, Compilation compilation,
         CancellationToken cancellationToken)
     {
-        var text = file.GetText(cancellationToken) ?? throw new ArgumentException("Cannot read YAML policy AdditionalFile.");
-        var document = new PolicyDocumentReader().Parse(text.ToString(), file.Path,
-            new AdditionalFilePackResolver(file, options.AdditionalFiles), cancellationToken);
+        var document = ParseDocument(file, options.AdditionalFiles, cancellationToken);
         var policy = new CompilerPolicy { _rules = document.Rules };
         foreach (var module in document.Modules)
         {
@@ -114,6 +116,31 @@ internal sealed partial class CompilerPolicy
         }
     }
 
+    /// <summary>Returns the composed policy document, reusing the previous parse when the policy and its packs are unchanged.</summary>
+    /// <param name="file">The YAML policy AdditionalFile.</param>
+    /// <param name="additionalFiles">The compilation's additional files, which supply local pack manifests.</param>
+    /// <param name="cancellationToken">Cooperative cancellation.</param>
+    /// <returns>The immutable composed document.</returns>
+    /// <exception cref="PolicyReadException">The policy or a pack is invalid; failures are not cached.</exception>
+    internal static PolicyDocument ParseDocument(AdditionalText file, IEnumerable<AdditionalText> additionalFiles,
+        CancellationToken cancellationToken)
+    {
+        var text = file.GetText(cancellationToken)?.ToString() ?? throw new ArgumentException("Cannot read YAML policy AdditionalFile.");
+        var resolver = new AdditionalFilePackResolver(file, additionalFiles);
+        if (Documents.TryGetValue(file.Path, out var cached) && string.Equals(cached.Text, text, StringComparison.Ordinal)
+            && cached.Packs.All(pack => resolver.Resolve(pack.Request, cancellationToken) is { } source
+                && string.Equals(source.SourcePath, pack.Source.SourcePath, StringComparison.Ordinal)
+                && string.Equals(source.Content, pack.Source.Content, StringComparison.Ordinal)))
+        {
+            return cached.Document;
+        }
+
+        var recording = new RecordingPackResolver(resolver);
+        var document = new PolicyDocumentReader().Parse(text, file.Path, recording, cancellationToken);
+        Documents[file.Path] = new CachedDocument(text, recording.Resolved.ToArray(), document);
+        return document;
+    }
+
     private static StringComparison PathComparison => Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <summary>Supplies local rule-pack manifests only from compiler AdditionalFiles, without file-system access.</summary>
@@ -133,6 +160,33 @@ internal sealed partial class CompilerPolicy
             var text = file?.GetText(cancellationToken);
             return file is null ? null : new PolicyPackSource(file.Path,
                 text?.ToString() ?? throw new ArgumentException("Cannot read the pack manifest AdditionalFile."));
+        }
+    }
+
+    /// <summary>A composed document with the exact inputs it was built from.</summary>
+    private sealed class CachedDocument(string text, (PolicyPackRequest Request, PolicyPackSource Source)[] packs, PolicyDocument document)
+    {
+        /// <summary>Gets the policy text that was parsed.</summary>
+        internal string Text { get; } = text;
+        /// <summary>Gets every local pack manifest the parse resolved.</summary>
+        internal (PolicyPackRequest Request, PolicyPackSource Source)[] Packs { get; } = packs;
+        /// <summary>Gets the composed document.</summary>
+        internal PolicyDocument Document { get; } = document;
+    }
+
+    /// <summary>Records each local pack manifest a parse resolves, so a cached document can be revalidated.</summary>
+    /// <param name="inner">The resolver that reads AdditionalFiles.</param>
+    private sealed class RecordingPackResolver(IPolicyPackResolver inner) : IPolicyPackResolver
+    {
+        /// <summary>Gets the resolved manifests in resolution order.</summary>
+        internal List<(PolicyPackRequest Request, PolicyPackSource Source)> Resolved { get; } = [];
+
+        /// <inheritdoc/>
+        public PolicyPackSource? Resolve(PolicyPackRequest request, CancellationToken cancellationToken)
+        {
+            var source = inner.Resolve(request, cancellationToken);
+            if (source is not null) { Resolved.Add((request, source)); }
+            return source;
         }
     }
 }
