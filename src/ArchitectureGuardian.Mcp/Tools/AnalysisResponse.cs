@@ -14,7 +14,7 @@ namespace ArchitectureGuardian.Mcp.Tools;
 /// <param name="GateOutcome">Passed, failed, or not-evaluated when coverage is unavailable.</param>
 /// <param name="FailOn">Configured inclusive severity threshold, or unavailable if candidate policy could not be loaded.</param>
 /// <param name="Counts">Counts of all candidate diagnostics available in this response.</param>
-/// <param name="Diagnostics">Complete evidence-backed diagnostic payload, never silently truncated.</param>
+/// <param name="Diagnostics">Evidence-backed diagnostics with evidence capped per finding, never silently truncated.</param>
 /// <param name="Issues">Operational coverage problems, separate from findings.</param>
 /// <param name="AcceptedCoverageGaps">Issues the policy accepts; a completed status with gaps is complete with accepted gaps.</param>
 /// <param name="Comparison">Base commit and classifications, or null for a full scan or unavailable base.</param>

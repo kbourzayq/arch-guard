@@ -80,7 +80,15 @@ public sealed class CorrectionWorkflowTests
             using var explained = Parse(await fixture.Call(client, "explain_violation", explanationArguments, token));
             AssertComplete(explained.RootElement);
             Assert.Equal("diagnostic", explained.RootElement.GetProperty("scope").GetString());
-            Assert.Equal(diagnostic.GetRawText(), explained.RootElement.GetProperty("diagnostic").GetRawText());
+            // analyze_solution caps evidence per finding; the explanation keeps all of it, with the same total and order.
+            var full = explained.RootElement.GetProperty("diagnostic");
+            Assert.Equal(diagnostic.GetProperty("evidenceCount").GetInt32(), full.GetProperty("evidence").GetArrayLength());
+            Assert.Equal(diagnostic.GetProperty("evidence").EnumerateArray().Select(fact => fact.GetRawText()),
+                full.GetProperty("evidence").EnumerateArray().Take(diagnostic.GetProperty("evidence").GetArrayLength()).Select(fact => fact.GetRawText()));
+            foreach (var property in diagnostic.EnumerateObject().Where(property => property.Name != "evidence"))
+            {
+                Assert.Equal(property.Value.GetRawText(), full.GetProperty(property.Name).GetRawText());
+            }
             Assert.Equal(["Consumer/Consumer.csproj", "Library.Implementation/Library.Implementation.csproj"],
                 explained.RootElement.GetProperty("dependencyPath").EnumerateArray().Select(node => node.GetProperty("identity").GetString()));
             var constraint = Assert.Single(explained.RootElement.GetProperty("policyConstraints").EnumerateArray());
