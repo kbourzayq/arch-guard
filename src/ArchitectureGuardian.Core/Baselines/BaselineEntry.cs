@@ -7,7 +7,7 @@ namespace ArchitectureGuardian.Core.Baselines;
 /// <summary>Identifies accepted architecture debt independently of wording, severity and source coordinates.</summary>
 public sealed class BaselineEntry
 {
-    /// <summary>Snapshots the rule, target and semantic context used by the version-one fingerprint.</summary>
+    /// <summary>Snapshots the rule, target and semantic context used by the fingerprints.</summary>
     /// <param name="ruleId">Case-sensitive rule identity.</param>
     /// <param name="target">Logical module and bound symbol, when known.</param>
     /// <param name="dependencyPath">Ordered semantic endpoints; project paths remain significant.</param>
@@ -32,13 +32,19 @@ public sealed class BaselineEntry
         DependencyPath = Array.AsReadOnly(path);
         Constraints = CanonicalData.Snapshot(constraints, ConstraintKey);
         SnapshotId = snapshotId;
-        Fingerprint = CanonicalData.Hash(CanonicalData.Encode("ag-baseline-v1", ruleId, target.Module, target.Symbol,
-            CanonicalData.Encode(path.Select(node => CanonicalData.Encode(node.Kind, node.Identity)).ToArray()),
+        var encodedPath = CanonicalData.Encode(path.Select(node => CanonicalData.Encode(node.Kind, node.Identity)).ToArray());
+        // Version two hashes which constraint was violated, not its configured contents: adding an unrelated
+        // permission or contract must not turn accepted debt into a new finding.
+        Fingerprint = CanonicalData.Hash(CanonicalData.Encode("ag-baseline-v2", ruleId, target.Module, target.Symbol, encodedPath,
+            CanonicalData.Encode(Constraints.Select(IdentityKey).Order(StringComparer.Ordinal).ToArray()), snapshotId));
+        LegacyFingerprint = CanonicalData.Hash(CanonicalData.Encode("ag-baseline-v1", ruleId, target.Module, target.Symbol, encodedPath,
             CanonicalData.Encode(Constraints.Select(ConstraintKey).ToArray()), snapshotId));
     }
 
-    /// <summary>Gets the lowercase SHA-256 of the versioned semantic identity.</summary>
+    /// <summary>Gets the lowercase SHA-256 of the version-two semantic identity.</summary>
     public string Fingerprint { get; }
+    /// <summary>Gets the version-one digest, which also hashed configured values, so existing baseline files keep matching.</summary>
+    public string LegacyFingerprint { get; }
     /// <summary>Gets the case-sensitive rule identifier.</summary>
     public string RuleId { get; }
     /// <summary>Gets the affected logical module and symbol.</summary>
@@ -59,6 +65,9 @@ public sealed class BaselineEntry
         return new(diagnostic.RuleId, diagnostic.Target, context?.DependencyPath ?? [], context?.PolicyConstraints ?? [],
             context is null ? diagnostic.Id : null);
     }
+
+    private static string IdentityKey(PolicyConstraint constraint) =>
+        CanonicalData.Encode(constraint.Scope, constraint.Setting, constraint.Entry);
 
     private static string ConstraintKey(PolicyConstraint constraint) =>
         CanonicalData.Encode(constraint.Scope, constraint.Setting, CanonicalData.Encode(constraint.Values.ToArray()));

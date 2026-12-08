@@ -38,7 +38,7 @@ public sealed class JsonBaselineStoreTests : IDisposable
     [InlineData("null")]
     [InlineData("{")]
     [InlineData("{}")]
-    [InlineData("{\"version\":2,\"entries\":[]}")]
+    [InlineData("{\"version\":3,\"entries\":[]}")]
     [InlineData("{\"version\":1,\"entries\":null}")]
     [InlineData("{\"version\":1,\"entries\":[null]}")]
     [InlineData("{\"version\":1,\"entries\":[],\"typo\":true}")]
@@ -67,6 +67,31 @@ public sealed class JsonBaselineStoreTests : IDisposable
         var document = JsonNode.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken))!;
         var entry = document["entries"]![0]!;
         entry[field] = field is "dependencyPath" or "constraints" ? null : JsonValue.Create("changed");
+        await File.WriteAllTextAsync(path, document.ToJsonString(), TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync(path, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Version-one files load, keep matching by their original digest and verify it against their fields.</summary>
+    [Fact]
+    public async Task Version_one_baseline_keeps_matching_by_legacy_fingerprint()
+    {
+        var path = Path.Combine(_directory, "baseline.json");
+        var store = new JsonBaselineStore();
+        var finding = BaselineTests.Finding();
+        await store.SaveAsync(path, BaselineSnapshot.Capture(BaselineTests.Completed(finding)), TestContext.Current.CancellationToken);
+        var document = JsonNode.Parse(await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken))!;
+        document["version"] = 1;
+        var entry = document["entries"]![0]!;
+        entry["fingerprint"] = BaselineEntry.FromDiagnostic(finding).LegacyFingerprint;
+        entry["constraints"]![0]!.AsObject().Remove("entry");
+        await File.WriteAllTextAsync(path, document.ToJsonString(), TestContext.Current.CancellationToken);
+
+        var loaded = await store.LoadAsync(path, TestContext.Current.CancellationToken);
+        Assert.Equal(BaselineSnapshot.LegacySchemaVersion, loaded.Version);
+        Assert.Single(new BaselineComparison(BaselineTests.Completed(finding), loaded).Existing);
+        await Assert.ThrowsAsync<ArgumentException>(() => store.SaveAsync(path, loaded, TestContext.Current.CancellationToken));
+
+        entry["fingerprint"] = BaselineEntry.FromDiagnostic(finding).Fingerprint;
         await File.WriteAllTextAsync(path, document.ToJsonString(), TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<InvalidDataException>(() => store.LoadAsync(path, TestContext.Current.CancellationToken));
     }

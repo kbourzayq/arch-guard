@@ -15,17 +15,17 @@ public sealed class BaselineComparison
         ArgumentNullException.ThrowIfNull(baseline);
         Analysis = analysis;
         var current = analysis.Diagnostics.Select(diagnostic => (Diagnostic: diagnostic, Entry: BaselineEntry.FromDiagnostic(diagnostic))).ToArray();
-        var accepted = baseline.Entries.GroupBy(entry => entry.Fingerprint, StringComparer.Ordinal)
+        var accepted = baseline.Entries.GroupBy(baseline.KeyOf, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        var counts = current.GroupBy(item => item.Entry.Fingerprint, StringComparer.Ordinal)
+        var counts = current.GroupBy(item => baseline.KeyOf(item.Entry), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var matched = counts.Where(pair => pair.Value == 1 && accepted.GetValueOrDefault(pair.Key) == 1)
             .Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
-        Existing = Array.AsReadOnly(current.Where(item => matched.Contains(item.Entry.Fingerprint)).Select(item => item.Diagnostic).ToArray());
-        New = Array.AsReadOnly(current.Where(item => !matched.Contains(item.Entry.Fingerprint)).Select(item => item.Diagnostic).ToArray());
+        Existing = Array.AsReadOnly(current.Where(item => matched.Contains(baseline.KeyOf(item.Entry))).Select(item => item.Diagnostic).ToArray());
+        New = Array.AsReadOnly(current.Where(item => !matched.Contains(baseline.KeyOf(item.Entry))).Select(item => item.Diagnostic).ToArray());
         // Missing findings cannot be called resolved until coverage is complete.
         Resolved = Array.AsReadOnly(analysis.IsComplete
-            ? baseline.Entries.Where(entry => !counts.ContainsKey(entry.Fingerprint)).ToArray() : []);
+            ? baseline.Entries.Where(entry => !counts.ContainsKey(baseline.KeyOf(entry))).ToArray() : []);
     }
 
     /// <summary>Gets the unmodified analysis with all diagnostics and operational issues.</summary>

@@ -113,12 +113,14 @@ public sealed class BaselineTests
         Assert.Equal(first.Id, Assert.Single(baseline.Entries).SnapshotId);
     }
 
-    /// <summary>Version-one fingerprints have a fixed reference independent of runtime hash randomization.</summary>
+    /// <summary>Fingerprints have fixed references independent of runtime hash randomization; version one is unchanged.</summary>
     [Fact]
     public void Fingerprint_and_collections_are_stable_and_immutable()
     {
         var entry = BaselineEntry.FromDiagnostic(Finding());
-        Assert.Equal("3f9afc9dc64ecd0404159333f5acfcde94dc5cb641ec7f5aba90e37d21c91861", entry.Fingerprint);
+        Assert.Equal("3f9afc9dc64ecd0404159333f5acfcde94dc5cb641ec7f5aba90e37d21c91861", entry.LegacyFingerprint);
+        Assert.Equal("7475f035fbd686ac3f0e95ef4cd51ade84d511857c275163824795fb9398d3ba", entry.Fingerprint);
+        Assert.NotEqual(entry.LegacyFingerprint, entry.Fingerprint);
         Assert.Throws<NotSupportedException>(() => ((IList<ViolationPathNode>)entry.DependencyPath).Clear());
         var entries = new List<BaselineEntry> { entry };
         var snapshot = new BaselineSnapshot(entries);
@@ -140,7 +142,7 @@ public sealed class BaselineTests
         var location = new SourceLocation(path, line, 1);
         ViolationPathNode[] endpoints = [new("project", project), new("symbol", symbol)];
         var context = withContext ? new ViolationContext(reverse ? endpoints.Reverse() : endpoints,
-            [new("modules." + module, "forbiddenNamespaces", [restriction])]) : null;
+            [new("modules." + module, "forbiddenNamespaces", [restriction], restriction)]) : null;
         return new(new RuleViolation(rule ?? RuleCatalog.ForbiddenReferences, wording, new(module, symbol),
             [new(wording, location)], "Remove dependency", location, context), severity);
     }

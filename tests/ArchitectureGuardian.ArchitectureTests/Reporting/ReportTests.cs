@@ -129,7 +129,7 @@ public sealed class ReportTests
         var accepted = Finding("Shared", DiagnosticSeverity.Error);
         var changed = new Diagnostic(new RuleViolation(accepted.Violation.Rule, accepted.Message, accepted.Target,
             accepted.Evidence, accepted.Remediation, accepted.Location,
-            new(accepted.Violation.Context!.DependencyPath, [new("modules.App", "allowedDependencies", ["module:Other"])])),
+            new(accepted.Violation.Context!.DependencyPath, [new("layers.App", "allowedDependencies", [])])),
             DiagnosticSeverity.Error);
         Assert.Equal(accepted.Id, changed.Id);
         var acceptedEntry = BaselineEntry.FromDiagnostic(accepted);
