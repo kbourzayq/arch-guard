@@ -152,7 +152,7 @@ the operational issues and rerun. Do not suppress the exit code to make CI pass.
 **A baseline hides errors or fails to match moved code.** Baseline mode gates only
 new findings, while retaining existing errors in output. Project/module/symbol or
 constraint changes can create new identities; line movement alone can preserve
-semantic fingerprints. Review the [matching contract](baselines.md#version-one-identity-and-matching).
+semantic fingerprints. Review the [matching contract](baselines.md#identity-and-matching-schema-version-2).
 Use `baseline update` only to accept reviewed debt after completed analysis, never
 to bypass a loading problem. `--base` and `--baseline` cannot be combined.
 
