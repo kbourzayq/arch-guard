@@ -74,6 +74,30 @@ prevent completion. Existing `obj/project.assets.json` alone does not prove that
 restore succeeded for the current project and context. Keep workspace warnings and
 compiler errors visible; partial findings plus exit `2` are not a gate pass.
 
+**`workspace-diagnostic: Failure: Msbuild failed when processing the file …` for a
+vulnerable package.** NuGet audit warnings (NU1901–NU1904, for example "Package
+'…' has a known high severity vulnerability") are stored in `project.assets.json`
+at restore and replayed when the workspace evaluates the project. The MSBuild
+workspace reports every MSBuild warning as a `Failure` and keeps neither its code
+nor its severity, so Architecture Guardian cannot tell it from a real loading
+error. The load stays incomplete (exit `2`) even though `dotnet restore` shows only
+a warning. Architecture Guardian does not check packages for vulnerabilities; use
+`dotnet list package --vulnerable` for that. To restore full coverage, either:
+
+- upgrade the vulnerable package, or pin a patched version of a transitive package
+  with a direct `PackageReference`, then restore again; or
+- if your team accepts the advisory, demote the audit codes to messages in the
+  project, keeping any codes it already demotes:
+
+  ```xml
+  <PropertyGroup>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);NU1901;NU1902;NU1903;NU1904</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  ```
+
+Other MSBuild warnings, such as NU1603 or MSB3277, are reported as failures in the
+same way. Fix them in the project, or demote only codes your team has reviewed.
+
 **`workspace-untrusted`.** CLI workspace commands require `--trusted`. MCP builds
 require the operator to enable `Workspace:Trusted`; tool arguments cannot grant it.
 Restore and MSBuild evaluation can execute repository build logic. Trust and
@@ -211,6 +235,10 @@ both trees and that MCP `Workspace:Root` contains the Git root. See [change anal
   reflection, runtime dependency injection or concrete virtual dispatch targets.
 - Coverage applies to the selected configuration and framework. Other build contexts
   require separate runs.
+- Any MSBuild warning raised while loading the workspace, including NuGet audit
+  warnings for vulnerable packages, makes coverage incomplete, because the MSBuild
+  workspace reports warnings as failures. See
+  [incomplete restore or missing context](#incomplete-restore-or-missing-context).
 - Intrinsic `notnull`/`unmanaged` constraints and omitted array dimensions are
   recognized as compiler syntax rather than unresolved types. Genuine missing
   types, missing references and dynamic binding still reduce coverage. Keep a full selected-rule scan for the contexts your team requires.
