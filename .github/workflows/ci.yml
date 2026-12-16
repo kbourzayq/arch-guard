@@ -85,7 +85,7 @@ jobs:
         # xUnit v3 uses the VSTest adapter; retain VSTest filtering and TRX reporting.
         # Each shard runs on its own runner and keeps the assembly's collection limit.
         run: dotnet test tests/ArchitectureGuardian.ArchitectureTests/ArchitectureGuardian.ArchitectureTests.csproj --configuration Release --no-build --no-restore -m:1 --filter "${{ matrix.shard.filter }}" --logger trx --results-directory TestResults
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-results-architecture-${{ matrix.shard.name }}-${{ matrix.os }}
@@ -159,7 +159,7 @@ jobs:
         run: dotnet test tests/ArchitectureGuardian.Analyzers.Tests/ArchitectureGuardian.Analyzers.Tests.csproj --configuration Release --no-build --no-restore -m:1 --logger trx --results-directory TestResults
       - name: Test contracts and workspace analysis
         run: dotnet test tests/ArchitectureGuardian.Tests/ArchitectureGuardian.Tests.csproj --configuration Release --no-build --no-restore -m:1 --logger trx --results-directory TestResults
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-results-unit-${{ matrix.os }}
@@ -214,7 +214,7 @@ jobs:
         run: cz check --rev-range "$COMMIT_RANGE"
       - name: Pack and verify reproducible distribution payloads
         run: python eng/packages.py pack
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nuget-packages
           path: |
