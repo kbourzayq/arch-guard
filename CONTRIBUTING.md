@@ -255,6 +255,11 @@ Review the lock-file diff, explain why the dependency belongs in its component,
 then rerun the required checks. Do not disable locked restore, architecture rules,
 warnings or tests to make an unrelated failure disappear.
 
+Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) opens weekly
+update PRs for NuGet, the .NET SDK, GitHub Actions, npm and pip. If a NuGet PR
+fails the locked restore because its lock files are stale, run the command above
+on the PR branch and push the regenerated `packages.lock.json` files.
+
 ## Submit a pull request
 
 Use a Conventional Commit subject, for example:

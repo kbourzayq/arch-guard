@@ -1,0 +1,55 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    # Fixtures are analyzer test inputs; bumping them changes expected test output.
+    exclude-paths:
+      - tests/Fixtures/**
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: npm
+    directories:
+      - /website
+      - /video
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: pip
+    directory: /eng
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
