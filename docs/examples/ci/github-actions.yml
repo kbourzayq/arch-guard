@@ -34,7 +34,7 @@ jobs:
         with:
           global-json-file: guardian/global.json
           # Install any additional SDK versions required by BOTH target trees here.
-          dotnet-version: '10.0.402'
+          dotnet-version: '10.0.405'
       - uses: actions/setup-python@v6
         with:
           python-version: '3.x'

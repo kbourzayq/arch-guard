@@ -10,7 +10,7 @@ Commands assume the Architecture Guardian checkout root unless stated otherwise.
 | Requirement | Details |
 | --- | --- |
 | Operating system | Linux, macOS or Windows; all three run the repository's CI checks. |
-| SDK for this checkout | Exactly .NET SDK `10.0.402`, as pinned by `global.json`. Roll-forward is disabled and preview SDKs are excluded. |
+| SDK for this checkout | Exactly .NET SDK `10.0.405`, as pinned by `global.json`. Roll-forward is disabled and preview SDKs are excluded. |
 | Runtime | CLI and MCP target .NET 10. The SDK above includes the runtime needed to run the published DLLs. |
 | Git | Install [Git](https://git-scm.com/downloads/) to clone the repository. |
 | Package access | Access to the configured NuGet feeds for initial restore, or an already populated package cache. |
