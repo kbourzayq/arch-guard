@@ -367,6 +367,9 @@ public sealed class CliDoctorTests
     /// <summary>Builds a fake dotnet host that answers metadata queries and optionally logs each invocation's working directory and argument.</summary>
     private static async Task<string> BuildMetadataHostAsync(DoctorFiles files, string runtimeVersion)
     {
+        // The fake host reports the SDK pinned by the repository's global.json so SDK bumps need no test edit.
+        using var pin = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "global.json")));
+        var sdkVersion = pin.RootElement.GetProperty("sdk").GetProperty("version").GetString()!;
         var host = Path.Combine(files.Root, "MetadataHost");
         Directory.CreateDirectory(host);
         File.WriteAllText(Path.Combine(host, "MetadataHost.csproj"),
@@ -377,7 +380,7 @@ public sealed class CliDoctorTests
             if (log is not null) { System.IO.File.AppendAllText(log, System.Environment.CurrentDirectory + "|" + args[0] + "\n"); }
             System.Console.WriteLine(args[0] switch
             {
-                "--version" => "10.0.402", "--list-sdks" => "10.0.402 [test]", _ => "Microsoft.NETCore.App {{runtimeVersion}} [test]"
+                "--version" => "{{sdkVersion}}", "--list-sdks" => "{{sdkVersion}} [test]", _ => "Microsoft.NETCore.App {{runtimeVersion}} [test]"
             });
             """);
         var build = await Repository.Dotnet("build", Path.Combine(host, "MetadataHost.csproj"), "--source", files.Root, "--disable-build-servers");

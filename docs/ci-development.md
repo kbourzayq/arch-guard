@@ -38,7 +38,7 @@ worktree and report directory outside the repository being scanned. Git comparis
 includes non-ignored untracked files, so nesting another checkout can break capture.
 Install Python 3, Git, the tool's exact SDK from `global.json`, and every SDK/reference
 pack required by **both** target trees. Extend the SDK installation steps when
-base and candidate select different versions. The examples install `10.0.402`.
+base and candidate select different versions. The examples install `10.0.405`.
 
 ## Checkout, comparison and restore
 
