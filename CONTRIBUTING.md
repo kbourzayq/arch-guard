@@ -256,7 +256,8 @@ then rerun the required checks. Do not disable locked restore, architecture rule
 warnings or tests to make an unrelated failure disappear.
 
 Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) opens weekly
-update PRs for NuGet, the .NET SDK, GitHub Actions, npm and pip. If a NuGet PR
+update PRs for NuGet, the .NET SDK, GitHub Actions, npm and pip. It skips major
+versions of the SDK and NuGet packages; plan those upgrades deliberately. If a NuGet PR
 fails the locked restore because its lock files are stale, run the command above
 on the PR branch and push the regenerated `packages.lock.json` files.
 

@@ -2,6 +2,10 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
+    # Major upgrades of the SDK and of Roslyn/MSBuild packages are planned, not weekly.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     # Fixtures are analyzer test inputs; bumping them changes expected test output.
     exclude-paths:
       - tests/Fixtures/**
@@ -16,6 +20,10 @@ updates:
 
   - package-ecosystem: dotnet-sdk
     directory: /
+    # Major upgrades of the SDK and of Roslyn/MSBuild packages are planned, not weekly.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
     commit-message:
@@ -37,6 +45,10 @@ updates:
     directories:
       - /website
       - /video
+    # Astro's type checker (@astrojs/check, language-server) supports TypeScript 5 and 6, not 7.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
     groups:
