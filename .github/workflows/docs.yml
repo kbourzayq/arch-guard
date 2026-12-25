@@ -70,7 +70,7 @@ jobs:
           DOCS_RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 148 || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'release' || github.event_name == 'workflow_run'))
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'release' || github.event_name == 'workflow_run')
         with:
           path: website/dist
 
