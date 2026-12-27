@@ -53,8 +53,8 @@ test('synchronization preserves GFM, code, title anchors, images and authoritati
   const result = await transformDocument(source, 'docs/source.md', root, mapping);
   assert.deepEqual(result, await transformDocument(source, 'docs/source.md', root, mapping));
   assert.match(result.content, /id="source-title"/);
-  assert.match(result.content, /\/arch-guard\/reference\/guide\/#install/);
-  assert.match(result.content, /\/arch-guard\/source-assets\/docs\/diagram.svg/);
+  assert.match(result.content, /\(\/reference\/guide\/#install\)/);
+  assert.match(result.content, /\(\/source-assets\/docs\/diagram.svg\)/);
   assert.match(result.content, /edit\/main\/docs\/source.md/);
   assert.match(result.content, /blob\/main\/config.yaml/);
   assert.match(result.content, /\| AG002\s*\| error\s*\|/);
@@ -81,9 +81,10 @@ test('published measurement reports keep their source with explicit page metadat
 });
 
 test('canonical download links stay on the current site origin in previews', async () => {
-  const source = '# Examples\n\n[Download](https://kbourzayq.github.io/arch-guard/examples/clean-architecture.zip)\n\n[External](https://github.com/kbourzayq/arch-guard)\n';
+  const source = '# Examples\n\n[Download](https://archguard.bourzayq.com/examples/clean-architecture.zip)\n\n[Legacy](https://kbourzayq.github.io/arch-guard/examples/clean-architecture.zip)\n\n[External](https://github.com/kbourzayq/arch-guard)\n';
   const result = await transformDocument(source, 'test.md');
-  assert.ok(result.content.includes('[Download](/arch-guard/examples/clean-architecture.zip)'));
+  assert.ok(result.content.includes('[Download](/examples/clean-architecture.zip)'));
+  assert.ok(result.content.includes('[Legacy](/examples/clean-architecture.zip)'));
   assert.ok(result.content.includes('[External](https://github.com/kbourzayq/arch-guard)'));
 });
 
@@ -103,12 +104,12 @@ test('production validation checks base paths, anchors, encoded assets and headi
   await mkdir(join(root, 'guide'));
   await writeFile(join(root, 'image name.svg'), '<svg/>');
   await writeFile(join(root, 'guide/index.html'), '<h1>Guide</h1><h2 id="install">Install</h2>');
-  const good = '<h1>Home</h1><a href="/arch-guard/guide/#install">Guide</a><img src="/arch-guard/image%20name.svg" alt="Test">';
+  const good = '<h1>Home</h1><a href="/guide/#install">Guide</a><img src="/image%20name.svg" alt="Test">';
   await writeFile(join(root, 'index.html'), good);
   await checkLinks(root);
   for (const [html, error] of [
     [good.replace('#install', '#missing'), /missing anchor/],
-    [good.replace('/arch-guard/guide/', '/guide/'), /escapes base/],
+    [good.replace('/guide/', '/arch-guard/guide/'), /missing target/],
     [good.replace('image%20name.svg', 'missing.svg'), /missing target/],
     [good + '<h3>Skipped heading</h3>', /heading level skips/],
   ]) {

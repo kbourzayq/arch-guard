@@ -1,7 +1,7 @@
 # Documentation website
 
 The static Astro/Starlight site targets
-[kbourzayq.github.io/arch-guard](https://kbourzayq.github.io/arch-guard/).
+[archguard.bourzayq.com](https://archguard.bourzayq.com/).
 It has no backend, analytics, trackers, cookies or external runtime services.
 Search uses a locally built Pagefind index. IBM Plex Sans and JetBrains Mono are
 self-hosted with system fallbacks; no font CDN is used.
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Open the printed URL, including `/arch-guard/`. To validate and preview production
+Open the printed URL. To validate and preview production
 output, including search:
 
 ```sh
@@ -71,10 +71,10 @@ compatible with the supported published release.
 
 | Source | Website route or role |
 | --- | --- |
-| `docs/install.md` | `/arch-guard/reference/installation/`; released-package installation |
-| `docs/getting-started.md` | `/arch-guard/reference/getting-started/`; first policy, scan and violation |
-| `docs/policy.md` | `/arch-guard/reference/policy/`; modules, layers, contracts and YAML |
-| `docs/concepts/` and other mapped `docs/` guides | `/arch-guard/reference/<slug>/`; consumer concepts, integrations, benchmarks, advanced guides and reference |
+| `docs/install.md` | `/reference/installation/`; released-package installation |
+| `docs/getting-started.md` | `/reference/getting-started/`; first policy, scan and violation |
+| `docs/policy.md` | `/reference/policy/`; modules, layers, contracts and YAML |
+| `docs/concepts/` and other mapped `docs/` guides | `/reference/<slug>/`; consumer concepts, integrations, benchmarks, advanced guides and reference |
 | `docs/releases.md`, `CHANGELOG.md` | Consumer compatibility and release notes |
 | `website/src/content/docs/index.mdx`, `src/components/` | Website-specific homepage |
 | `website/public/` and `src/assets/` | Favicon, social preview and SVG identity |
@@ -186,8 +186,8 @@ with `pages: write` and `id-token: write`. The npm cache keys off
 `website/package-lock.json`; path filters include mapped sources, website inputs,
 the published benchmark report/illustration, and all reference-example inputs.
 
-`scripts/site.mjs` supplies Astro's origin `https://kbourzayq.github.io` and base
-`/arch-guard/`. Canonicals, navigation, search, sitemap, robots and assets use this
+`scripts/site.mjs` supplies Astro's origin `https://archguard.bourzayq.com` and
+base `/`, matching the custom domain in the repository's Pages settings. Canonicals, navigation, search, sitemap, robots and assets use this
 destination. When changing it, update these constants and absolute edit links,
 then repeat the build and browser checks.
 

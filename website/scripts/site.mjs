@@ -3,8 +3,10 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { content } from './release-source.mjs';
 
-export const site = 'https://kbourzayq.github.io';
-export const base = '/arch-guard/';
+export const site = 'https://archguard.bourzayq.com';
+export const base = '/';
+// Published docs and packages still link here; GitHub redirects it to the custom domain.
+export const legacyUrl = 'https://kbourzayq.github.io/arch-guard/';
 export const github = 'https://github.com/kbourzayq/arch-guard';
 export const pagePath = (slug) => `${base}reference/${slug}/`;
 
