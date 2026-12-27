@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { content } from './release-source.mjs';
 
-export const site = 'https://arch-guard.bourzayq.com';
+export const site = 'https://archguard.bourzayq.com';
 export const base = '/';
 // Published docs and packages still link here; GitHub redirects it to the custom domain.
 export const legacyUrl = 'https://kbourzayq.github.io/arch-guard/';

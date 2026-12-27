@@ -81,7 +81,7 @@ test('published measurement reports keep their source with explicit page metadat
 });
 
 test('canonical download links stay on the current site origin in previews', async () => {
-  const source = '# Examples\n\n[Download](https://arch-guard.bourzayq.com/examples/clean-architecture.zip)\n\n[Legacy](https://kbourzayq.github.io/arch-guard/examples/clean-architecture.zip)\n\n[External](https://github.com/kbourzayq/arch-guard)\n';
+  const source = '# Examples\n\n[Download](https://archguard.bourzayq.com/examples/clean-architecture.zip)\n\n[Legacy](https://kbourzayq.github.io/arch-guard/examples/clean-architecture.zip)\n\n[External](https://github.com/kbourzayq/arch-guard)\n';
   const result = await transformDocument(source, 'test.md');
   assert.ok(result.content.includes('[Download](/examples/clean-architecture.zip)'));
   assert.ok(result.content.includes('[Legacy](/examples/clean-architecture.zip)'));
