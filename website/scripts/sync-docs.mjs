@@ -8,7 +8,7 @@ import remarkStringify from 'remark-stringify';
 import { visit } from 'unist-util-visit';
 import { toString } from 'mdast-util-to-string';
 import GithubSlugger from 'github-slugger';
-import { base, github, pages, pagePath, site } from './site.mjs';
+import { base, github, legacyUrl, pages, pagePath, site } from './site.mjs';
 import { prepareDiagrams } from './diagrams.mjs';
 import { buildExamples } from './examples.mjs';
 import { content as sourceContext } from './release-source.mjs';
@@ -40,6 +40,7 @@ export async function transformDocument(source, file, root = repositoryRoot, map
   });
 
   async function rewrite(url, image = false) {
+    if (url.startsWith(legacyUrl)) return `${base}${url.slice(legacyUrl.length)}`;
     if (/^https?:/i.test(url)) {
       const target = new URL(url);
       if (target.origin === site && target.pathname.startsWith(base)) {
